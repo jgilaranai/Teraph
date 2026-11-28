@@ -1,0 +1,136 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+
+/*
+ * TERAPH — Design tokens
+ * Única fuente de verdad para color, tipografía, radios, sombras y movimiento.
+ * Tailwind genera utilidades a partir de estas variables (bg-bg, text-ink, etc.).
+ */
+@theme {
+  --color-bg: #0b1020;
+  --color-bg-2: #171d32;
+  --color-surface: #222a42;
+  --color-surface-2: #2a3350;
+  --color-line: rgb(255 255 255 / 0.07);
+  --color-line-strong: rgb(255 255 255 / 0.12);
+  --color-primary: #8875ff;
+  --color-primary-soft: #b7aeff;
+  --color-ink: #f5f7ff;
+  --color-muted: #9099b3;
+  --color-faint: #5d6684;
+  --color-danger: #ff7a8a;
+  --color-success: #5fd4a4;
+  --color-warning: #f2c46d;
+
+  --font-sans: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --radius-card: 1.25rem;
+  --radius-panel: 1.5rem;
+
+  --shadow-soft: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px -12px rgb(0 0 0 / 0.5);
+  --shadow-lift: 0 1px 0 0 rgb(255 255 255 / 0.06) inset, 0 24px 48px -16px rgb(0 0 0 / 0.6);
+
+  --ease-teraph: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-breathe: breathe 5.5s ease-in-out infinite;
+  --animate-blink: blink 5.2s ease-in-out infinite;
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-pulse-ring: pulse-ring 1.8s ease-out infinite;
+  --animate-spin-slow: spin 9s linear infinite;
+
+  @keyframes breathe {
+    0%, 100% { transform: translateY(0) scaleY(1); }
+    50% { transform: translateY(-1.2px) scaleY(1.012); }
+  }
+  @keyframes blink {
+    0%, 92%, 100% { transform: scaleY(1); }
+    95% { transform: scaleY(0.08); }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  @keyframes pulse-ring {
+    0% { transform: scale(0.92); opacity: 0.55; }
+    100% { transform: scale(1.18); opacity: 0; }
+  }
+}
+
+/* Tema claro: sobrescribe las mismas variables (las utilidades no cambian). */
+:root[data-theme='light'] {
+  --color-bg: #f3f4fa;
+  --color-bg-2: #e9ebf5;
+  --color-surface: #ffffff;
+  --color-surface-2: #f1f2f9;
+  --color-line: rgb(11 16 32 / 0.08);
+  --color-line-strong: rgb(11 16 32 / 0.14);
+  --color-ink: #0f1428;
+  --color-muted: #5a6280;
+  --color-faint: #8a91a8;
+  --color-primary: #6f5bf0;
+  --color-primary-soft: #7d6ef5;
+  --shadow-soft: 0 1px 2px rgb(11 16 32 / 0.05), 0 12px 32px -16px rgb(11 16 32 / 0.18);
+  --shadow-lift: 0 1px 2px rgb(11 16 32 / 0.06), 0 24px 48px -20px rgb(11 16 32 / 0.25);
+}
+
+/* Accesibilidad: alto contraste */
+:root[data-contrast='high'] {
+  --color-muted: #c3c9dc;
+  --color-faint: #9aa2bb;
+  --color-line: rgb(255 255 255 / 0.16);
+  --color-line-strong: rgb(255 255 255 / 0.28);
+}
+:root[data-theme='light'][data-contrast='high'] {
+  --color-muted: #2f3550;
+  --color-faint: #4a516b;
+  --color-line: rgb(11 16 32 / 0.2);
+  --color-line-strong: rgb(11 16 32 / 0.32);
+}
+
+@layer base {
+  html {
+    font-size: calc(16px * var(--font-scale, 1));
+    color-scheme: dark;
+  }
+  :root[data-theme='light'] { color-scheme: light; }
+  body {
+    @apply bg-bg text-ink font-sans antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+    overflow: hidden;
+  }
+  ::selection { background: color-mix(in oklab, var(--color-primary) 40%, transparent); }
+  :focus-visible {
+    outline: 2px solid var(--color-primary-soft);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+  * { scrollbar-width: thin; scrollbar-color: var(--color-line-strong) transparent; }
+}
+
+@layer components {
+  .glass {
+    background: color-mix(in oklab, var(--color-bg-2) 72%, transparent);
+    backdrop-filter: blur(18px) saturate(1.2);
+    -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  }
+  .hairline { border: 1px solid var(--color-line); }
+  .text-balance { text-wrap: balance; }
+  /* Texto con el color del especialista, legible en ambos temas (--a, --as vía accentVars). */
+  .accent-text { color: var(--as, var(--color-primary-soft)); }
+  :root[data-theme='light'] .accent-text { color: color-mix(in oklab, var(--a, var(--color-primary)) 72%, #0b1020); }
+}
+
+/* Calidad de animación "baja" o preferencia del sistema: sin animaciones en bucle. */
+:root[data-motion='low'] *,
+:root[data-motion='low'] *::before,
+:root[data-motion='low'] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
