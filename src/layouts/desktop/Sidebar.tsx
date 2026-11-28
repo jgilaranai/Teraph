@@ -16,7 +16,6 @@ export function Sidebar() {
   const collapsed = useUIStore((s) => s.sidebarCollapsed)
   const toggle = useUIStore((s) => s.toggleSidebar)
   const name = useSettingsStore((s) => s.displayName)
-  const demo = useSettingsStore((s) => s.demoMode)
   const { pathname } = useLocation()
 
   return (
@@ -63,7 +62,13 @@ export function Sidebar() {
                   />
                 )}
                 <Icon className={cx('relative size-[18px] shrink-0', isActive && 'text-primary-soft')} />
-                <AnimatePresence>{!collapsed && <motion.span {...fade} className="relative truncate">{label}</motion.span>}</AnimatePresence>
+                <AnimatePresence>
+                  {!collapsed && (
+                    <motion.span {...fade} className="relative truncate">
+                      {label}
+                    </motion.span>
+                  )}
+                </AnimatePresence>
               </>
             )}
           </NavLink>
@@ -89,7 +94,10 @@ export function Sidebar() {
                 >
                   <span
                     className="relative size-9 shrink-0 overflow-hidden rounded-full"
-                    style={{ background: `color-mix(in oklab, ${a.color} 22%, var(--color-surface))`, boxShadow: active ? `0 0 0 2px ${a.color}` : undefined }}
+                    style={{
+                      background: `color-mix(in oklab, ${a.color} 22%, var(--color-surface))`,
+                      boxShadow: active ? `0 0 0 2px ${a.color}` : undefined,
+                    }}
                   >
                     <AvatarEngine assistant={a} framing="portrait" showStateFx={false} quality="low" className="h-full w-full" />
                   </span>
@@ -110,7 +118,10 @@ export function Sidebar() {
       <div className="border-t border-line p-3">
         <NavLink
           to={ROUTES.settings}
-          className={cx('flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-white/[0.035]', collapsed && 'justify-center')}
+          className={cx(
+            'flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-white/[0.035]',
+            collapsed && 'justify-center',
+          )}
           title="Perfil y configuración"
         >
           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary-soft to-primary text-sm font-semibold text-white">
@@ -119,7 +130,7 @@ export function Sidebar() {
           {!collapsed && (
             <span className="min-w-0">
               <span className="block truncate text-[13.5px] font-medium">{name.trim() || 'Invitado'}</span>
-              <span className="block truncate text-xs text-faint">{demo ? 'Modo demostración' : 'Perfil local'}</span>
+              <span className="block truncate text-xs text-faint">Modo demostración</span>
             </span>
           )}
         </NavLink>

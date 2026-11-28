@@ -4,6 +4,7 @@ import { Brain, Lock, RotateCcw, Share2, Trash2 } from 'lucide-react'
 import { ASSISTANTS, ASSISTANT_MAP } from '@/config/assistants'
 import type { MemoryItem, MemoryScope } from '@/core/types'
 import { useMemoryStore } from '@/stores/memoryStore'
+import { confirmAction } from '@/stores/confirmStore'
 import { Button, Card, cx, EmptyState, IconButton, PageHeader, Switch, Tag } from '@/components/ui'
 
 const CATEGORY_LABEL: Record<MemoryItem['category'], string> = {
@@ -34,8 +35,8 @@ export default function MemoryPage() {
       <div className="mb-6 flex items-start gap-3 rounded-card border border-primary/20 bg-primary/[0.05] p-4">
         <Lock className="mt-0.5 size-4 shrink-0 text-primary-soft" />
         <p className="text-sm text-muted">
-          <span className="font-medium text-ink">Vista previa de la función.</span> En futuras fases la memoria se guardará cifrada y solo con tu
-          autorización explícita. Podrás revisar, exportar o eliminar cualquier recuerdo.
+          <span className="font-medium text-ink">Vista previa de la función.</span> En futuras fases la memoria se guardará
+          cifrada y solo con tu autorización explícita. Podrás revisar, exportar o eliminar cualquier recuerdo.
         </p>
       </div>
 
@@ -53,7 +54,13 @@ export default function MemoryPage() {
           </Card>
 
           <Card className="p-2">
-            <ScopeButton active={scope === 'shared'} onClick={() => setScope('shared')} icon={<Share2 className="size-4" />} label="Compartida" count={m.items.filter((i) => i.scope === 'shared').length} />
+            <ScopeButton
+              active={scope === 'shared'}
+              onClick={() => setScope('shared')}
+              icon={<Share2 className="size-4" />}
+              label="Compartida"
+              count={m.items.filter((i) => i.scope === 'shared').length}
+            />
             <p className="px-3 pt-3 pb-1 text-[11px] font-semibold tracking-[0.12em] text-faint uppercase">Por especialista</p>
             {ASSISTANTS.map((a) => (
               <div key={a.id} className="flex items-center gap-1">
@@ -66,7 +73,12 @@ export default function MemoryPage() {
                   muted={!m.perAssistant[a.id]}
                 />
                 <div className="pr-2">
-                  <Switch label={`Memoria de ${a.name}`} checked={m.perAssistant[a.id]} onChange={() => m.toggleAssistant(a.id)} accent={a.color} />
+                  <Switch
+                    label={`Memoria de ${a.name}`}
+                    checked={m.perAssistant[a.id]}
+                    onChange={() => m.toggleAssistant(a.id)}
+                    accent={a.color}
+                  />
                 </div>
               </div>
             ))}
@@ -78,18 +90,40 @@ export default function MemoryPage() {
           <div className="mb-3 flex items-center justify-between">
             <h2 className="text-lg font-semibold tracking-tight">{scopeName}</h2>
             {items.length > 0 && (
-              <Button variant="danger" size="sm" icon={<Trash2 className="size-3.5" />} onClick={() => m.clearScope(scope)}>
+              <Button
+                variant="danger"
+                size="sm"
+                icon={<Trash2 className="size-3.5" />}
+                onClick={async () => {
+                  const ok = await confirmAction({
+                    title: `Borrar ${scopeName.toLowerCase()}`,
+                    description: 'Se eliminarán todos los recuerdos de este ámbito. Esta acción no se puede deshacer.',
+                    confirmLabel: 'Borrar',
+                    tone: 'danger',
+                  })
+                  if (ok) m.clearScope(scope)
+                }}
+              >
                 Borrar todo
               </Button>
             )}
           </div>
           {items.length === 0 ? (
-            <EmptyState icon={<Brain className="size-5" />} title="Nada guardado aquí" text="Cuando autorices a un asistente a recordar algo, aparecerá en esta lista." />
+            <EmptyState
+              icon={<Brain className="size-5" />}
+              title="Nada guardado aquí"
+              text="Cuando autorices a un asistente a recordar algo, aparecerá en esta lista."
+            />
           ) : (
             <ul className="flex flex-col gap-2">
               <AnimatePresence initial={false}>
                 {items.map((i) => (
-                  <motion.li key={i.id} layout exit={{ opacity: 0, x: 12 }} className="group flex items-center gap-4 rounded-2xl bg-bg-2 p-4 hairline">
+                  <motion.li
+                    key={i.id}
+                    layout
+                    exit={{ opacity: 0, x: 12 }}
+                    className="group flex items-center gap-4 rounded-2xl bg-bg-2 p-4 hairline"
+                  >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <p className="text-sm font-medium">{i.label}</p>
@@ -98,7 +132,12 @@ export default function MemoryPage() {
                       </div>
                       <p className="mt-1 text-sm text-muted">{i.value}</p>
                     </div>
-                    <IconButton label="Eliminar recuerdo" size="sm" onClick={() => m.remove(i.id)} className="opacity-60 group-hover:opacity-100">
+                    <IconButton
+                      label="Eliminar recuerdo"
+                      size="sm"
+                      onClick={() => m.remove(i.id)}
+                      className="opacity-60 group-hover:opacity-100"
+                    >
                       <Trash2 className="size-4" />
                     </IconButton>
                   </motion.li>
@@ -107,7 +146,20 @@ export default function MemoryPage() {
             </ul>
           )}
           <div className="mt-6 flex justify-end">
-            <Button variant="ghost" size="sm" onClick={m.clearAll}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={async () => {
+                const ok = await confirmAction({
+                  title: 'Eliminar toda la memoria',
+                  description:
+                    'Se borrarán todos los recuerdos, compartidos y por especialista. Esta acción no se puede deshacer.',
+                  confirmLabel: 'Eliminar todo',
+                  tone: 'danger',
+                })
+                if (ok) m.clearAll()
+              }}
+            >
               Eliminar toda la memoria
             </Button>
           </div>
@@ -129,7 +181,21 @@ function Row({ label, hint, children }: { label: string; hint: string; children:
   )
 }
 
-function ScopeButton({ active, onClick, icon, label, count, muted }: { active: boolean; onClick: () => void; icon: ReactNode; label: string; count: number; muted?: boolean }) {
+function ScopeButton({
+  active,
+  onClick,
+  icon,
+  label,
+  count,
+  muted,
+}: {
+  active: boolean
+  onClick: () => void
+  icon: ReactNode
+  label: string
+  count: number
+  muted?: boolean
+}) {
   return (
     <button
       onClick={onClick}

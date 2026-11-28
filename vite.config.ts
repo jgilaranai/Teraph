@@ -16,8 +16,8 @@ export default defineConfig({
         // Librerías en chunks separados: mejor caché entre versiones.
         manualChunks(id: string) {
           if (!id.includes('node_modules')) return undefined
-          if (/[\/](react|react-dom|scheduler|react-router)[\/]/.test(id)) return 'react'
-          if (/[\/](motion|framer-motion|motion-dom|motion-utils)[\/]/.test(id)) return 'motion'
+          if (/[\\/](react|react-dom|scheduler|react-router)[\\/]/.test(id)) return 'react'
+          if (/[\\/](motion|framer-motion|motion-dom|motion-utils)[\\/]/.test(id)) return 'motion'
           return 'vendor'
         },
       },
@@ -25,6 +25,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['src/tests/**/*.test.ts'],
+    include: ['src/tests/**/*.test.{ts,tsx}'],
+    setupFiles: ['src/tests/setup.ts'],
   },
 })

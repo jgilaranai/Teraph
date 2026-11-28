@@ -57,8 +57,15 @@ export default function HomePage() {
   return (
     <div className="mx-auto w-full max-w-[1480px] px-6 py-8 lg:px-10 lg:py-10">
       {/* Saludo */}
-      <motion.header initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="mb-8">
-        <p className="text-sm text-muted">{new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+      <motion.header
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+        className="mb-8"
+      >
+        <p className="text-sm text-muted">
+          {new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' })}
+        </p>
         <h1 className="mt-1 text-[30px] font-semibold tracking-tight lg:text-[36px]">
           {greeting()}
           {name ? `, ${name}` : ''}.
@@ -78,7 +85,10 @@ export default function HomePage() {
             whileHover={{ y: -2 }}
             className="group flex cursor-pointer items-center gap-3.5 rounded-2xl bg-bg-2 p-4 text-left hairline transition-colors hover:bg-surface"
           >
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl" style={{ color, backgroundColor: `color-mix(in oklab, ${color} 14%, transparent)` }}>
+            <span
+              className="flex size-10 shrink-0 items-center justify-center rounded-xl"
+              style={{ color, backgroundColor: `color-mix(in oklab, ${color} 14%, transparent)` }}
+            >
               <Icon className="size-[18px]" />
             </span>
             <span className="min-w-0">
@@ -92,7 +102,9 @@ export default function HomePage() {
       {/* Selector de especialistas */}
       <section aria-labelledby="h-team" className="mb-12">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 id="h-team" className="text-lg font-semibold tracking-tight">Tu equipo</h2>
+          <h2 id="h-team" className="text-lg font-semibold tracking-tight">
+            Tu equipo
+          </h2>
           <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filtrar especialistas">
             {[{ id: 'all' as const, name: 'Todos', color: '#8875FF' }, ...ASSISTANTS].map((a) => (
               <button
@@ -105,7 +117,9 @@ export default function HomePage() {
                   filter === a.id ? 'bg-surface text-ink hairline' : 'text-muted hover:text-ink',
                 )}
               >
-                {a.id !== 'all' && <span className="mr-1.5 inline-block size-1.5 rounded-full align-middle" style={{ backgroundColor: a.color }} />}
+                {a.id !== 'all' && (
+                  <span className="mr-1.5 inline-block size-1.5 rounded-full align-middle" style={{ backgroundColor: a.color }} />
+                )}
                 {a.name}
               </button>
             ))}
@@ -122,7 +136,9 @@ export default function HomePage() {
         {/* Conversaciones recientes */}
         <section aria-labelledby="h-recent" className="min-w-0">
           <div className="mb-4 flex items-center justify-between">
-            <h2 id="h-recent" className="text-lg font-semibold tracking-tight">Conversaciones recientes</h2>
+            <h2 id="h-recent" className="text-lg font-semibold tracking-tight">
+              Conversaciones recientes
+            </h2>
             <Link to={ROUTES.history} className="inline-flex items-center gap-1 text-[13px] text-muted hover:text-ink">
               Ver todas <ArrowRight className="size-3.5" />
             </Link>
@@ -134,9 +150,21 @@ export default function HomePage() {
               const lastMsg = c.messages[c.messages.length - 1]
               return (
                 <li key={c.id} className="border-b border-line last:border-0">
-                  <Link to={ROUTES.room(c.assistantId, c.id)} className="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-white/[0.025]">
-                    <span className="size-10 shrink-0 overflow-hidden rounded-full" style={{ background: `color-mix(in oklab, ${a.color} 22%, var(--color-surface))` }}>
-                      <AvatarEngine assistant={a} framing="portrait" showStateFx={false} quality="low" className="h-full w-full" />
+                  <Link
+                    to={ROUTES.room(c.assistantId, c.id)}
+                    className="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-white/[0.025]"
+                  >
+                    <span
+                      className="size-10 shrink-0 overflow-hidden rounded-full"
+                      style={{ background: `color-mix(in oklab, ${a.color} 22%, var(--color-surface))` }}
+                    >
+                      <AvatarEngine
+                        assistant={a}
+                        framing="portrait"
+                        showStateFx={false}
+                        quality="low"
+                        className="h-full w-full"
+                      />
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-3">
@@ -144,7 +172,10 @@ export default function HomePage() {
                         <span className="shrink-0 text-xs text-faint">{relativeTime(c.updatedAt)}</span>
                       </span>
                       <span className="block truncate text-[13px] text-muted">
-                        <span className="accent-text" style={accentVars(a)}>{a.name}</span> · {lastMsg?.content}
+                        <span className="accent-text" style={accentVars(a)}>
+                          {a.name}
+                        </span>{' '}
+                        · {lastMsg?.content}
                       </span>
                     </span>
                   </Link>
@@ -156,7 +187,9 @@ export default function HomePage() {
 
         {/* Preguntas recomendadas */}
         <section aria-labelledby="h-reco" className="min-w-0">
-          <h2 id="h-reco" className="mb-4 text-lg font-semibold tracking-tight">Preguntas recomendadas</h2>
+          <h2 id="h-reco" className="mb-4 text-lg font-semibold tracking-tight">
+            Preguntas recomendadas
+          </h2>
           <ul className="grid gap-2">
             {recommended.map(({ a, q }) => (
               <li key={a.id}>

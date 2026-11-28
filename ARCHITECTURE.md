@@ -18,6 +18,8 @@
 │                     useConversationEngine (orquestador)│
 ├────────────────────── Servicios ───────────────────────┤
 │ services/ai (AIProvider → MockAIProvider)              │
+│ services/emotion (EmotionAnalyzer, expresividad)       │
+│ services/safety (detector de riesgo, independiente)    │
 │ services/audio (fachada de voz y sonidos)              │
 │ services/storage (persistencia vía adaptador)          │
 ├─────────────────────── Plataforma ─────────────────────┤
@@ -35,7 +37,7 @@ Las capas inferiores no importan nada de las superiores.
 ```
 src/
 ├── app/              Entrada, App y router (pantallas con carga diferida)
-├── components/       UI reutilizable (Button, Switch, Slider, Logo, ErrorBoundary…)
+├── components/       UI reutilizable (Button, Switch, Slider, Logo, ErrorBoundary, ConfirmHost…)
 ├── layouts/
 │   ├── desktop/      DesktopLayout + Sidebar
 │   └── responsive/   useLayoutMode + BottomNav (base móvil)
@@ -43,8 +45,8 @@ src/
 │   ├── welcome/      Pantalla de bienvenida
 │   ├── home/         Dashboard
 │   ├── assistants/   Listado, tarjeta y perfil de especialista
-│   ├── conversations/ Sala, ChatPanel, historial y motor de conversación
-│   ├── avatars/      AvatarEngine, SvgAvatar, EnvironmentScene
+│   ├── conversations/ Sala, ChatPanel, SafetyBanner, historial y motor de conversación
+│   ├── avatars/      AvatarEngine, SvgAvatar, EnvironmentScene, expression.ts, rig/ (blendshapes 3D)
 │   ├── memory/       Gestión de memoria (demo)
 │   └── settings/     Configuración
 ├── core/
@@ -52,13 +54,16 @@ src/
 │   ├── interfaces/   AIProvider y adaptadores de plataforma
 │   ├── providers/    SettingsEffects (tema, contraste, movimiento)
 │   └── constants/    Rutas, breakpoints, textos legales
-├── services/         ai/ · audio/ · storage/
+├── services/         ai/ · emotion/ · safety/ · audio/ · storage/
 ├── platform/web/     Implementación web de los adaptadores
-├── config/           assistants.ts · navigation.ts · demoData.ts
+├── config/           assistants.ts · privacy.ts · navigation.ts · demoData.ts
 ├── hooks/            Utilidades (formato de fechas, ids)
-├── stores/           settings · ui · conversations · session · memory
+├── stores/           settings · ui · conversations · session · memory · confirm · dataControl
 ├── styles/           index.css (design tokens)
-└── tests/            Tests unitarios (Vitest)
+└── tests/            Unitarios y de componentes (Vitest + Testing Library)
+e2e/                  Playwright: flujos + accesibilidad (axe)
+tools/lint/           ESLint aislado (ver «Calidad»)
+docs/                 BACKEND_CONTRACT.md
 ```
 
 `welcome/` y `home/` son *features* adicionales a la estructura propuesta, para que cada pantalla viva en su propio módulo.
@@ -82,6 +87,48 @@ useConversationEngine ──► conversationStore (añade mensaje del usuario)
 
 - `sessionStore` es efímero: guarda el estado del avatar, el subtítulo, el error y `mouthOpen`.
 - `conversationStore` se persiste mediante el adaptador de almacenamiento. Respeta la opción «Guardar historial».
+
+## Concurrencia del motor (0.1.2)
+
+`useConversationEngine` es el único que escribe en la sesión. Sus garantías:
+
+| Mecanismo | Qué evita |
+|---|---|
+| **Turno (`runRef`)**: cada envío incrementa un contador; cancelar, desmontar o enviar de nuevo lo invalida | Que callbacks antiguos (tokens o fin de respuesta) modifiquen nada |
+| **Propietario de la sesión** (`sessionStore.ownerId`, `claim`/`release`) | Que una respuesta de otro especialista o conversación toque el avatar o los subtítulos de la sala actual |
+| **`busyRef` síncrono** | Dos envíos en el mismo instante |
+| **`MessageStatus = 'cancelled'`** (texto parcial y «Respuesta interrumpida») | Confundir respuestas cortadas con completas; al recargar, `streaming` pasa a `cancelled` |
+| Limpieza en `cancel` y al desmontar: temporizadores, audio, escucha y decaimiento emocional | Efectos tardíos y fugas |
+
+Lo cubren los tests de `src/tests/conversationEngine.test.tsx`.
+
+## Privacidad y almacenamiento (0.1.2)
+
+```
+Conversation { origin: 'demo' | 'user', persistence: 'persistent' | 'temporary' }
+
+decidePersistence(assistant, saveHistory)          ← config/privacy.ts
+  sensitiveDomain (Sofía, Adrián, Elena) → temporary   (política de la fase)
+  historial desactivado                  → temporary
+  resto                                  → persistent
+
+persistableConversations()  ← ÚNICA puerta a disco (partialize de Zustand)
+  temporary → nunca · demo → sí · user → solo si saveHistory y no es sensible
+```
+
+- **Acciones** (`stores/dataControl.ts`): `disableHistory` (borra del disco **en el acto**), `enableHistory`, `deleteUserHistory`, `wipeAllData` (todas las claves `teraph:*` mediante `StorageAdapter.keys()`).
+- **Confirmación:** toda acción destructiva pasa por `confirmAction()` → `<ConfirmHost/>`.
+- **Migraciones:** `conversations` v1→v2 (`demo` pasa a `origin`; descarta conversaciones reales sensibles antiguas) y `settings` v1→v2 (elimina `demoMode`).
+
+Lo cubren `src/tests/privacy.test.ts` (simula la recarga rehidratando desde el almacenamiento) y los E2E con recarga real del navegador.
+
+## Seguridad (detector de riesgo)
+
+`services/safety/assessRisk()` es **independiente** del sistema emocional:
+- reglas conservadoras para autolesión, violencia, emergencia médica y delito en curso, más una lista de falsos positivos coloquiales;
+- si detecta riesgo, el motor activa `sessionStore.safety` y la sala muestra `SafetyBanner` (112, y además 024 o 016 según el caso), sea cual sea la respuesta del asistente.
+
+En la fase de IA real se sumará una clasificación en el servidor ([docs/BACKEND_CONTRACT.md](docs/BACKEND_CONTRACT.md)).
 
 ## Sistema de IA
 
@@ -130,6 +177,11 @@ texto del usuario ──► EmotionAnalyzer.analyze() ──► { userEmotion, a
 - En **Error** manda la expresión del estado. En **Pensando** la emoción pesa al 70 % y no mueve la mirada.
 - Un cambio de emoción relevante incrementa `reactionId`, lo que dispara un **asentimiento** breve.
 - **Futuro:** `EmotionAnalyzer` es una interfaz. Con IA real, la emoción podrá venir del propio modelo (`AIResponse.meta.emotion`) y en 3D se traducirá a *morph targets* faciales.
+- **0.1.2:**
+  - `analyze(text, { model })` combina la lectura local con la del modelo (`combineWithModel`). Cada lectura lleva `confidence`, `source` y `secondary`.
+  - El léxico maneja doble negación, «ni…ni», «sin», contraste («pero/aunque»), modismos y expresiones coloquiales.
+  - **No es diagnóstico ni mecanismo de seguridad** (para eso está `services/safety`).
+- **Hacia 3D:** el estado facial vive en `features/avatars/expression.ts`, independiente del renderizador, y `rig/blendshapes.ts` lo traduce a blendshapes ARKit y visemas. Ver [AVATAR_SPECIFICATION.md](AVATAR_SPECIFICATION.md).
 
 ## Estrategia de adaptación móvil
 
@@ -152,3 +204,18 @@ Empaquetado previsto: PWA primero y después Capacitor (iOS/Android) sobre el mi
 - **Fuente Inter empaquetada** (`@fontsource-variable/inter`): sin peticiones a terceros.
 - **Carga diferida** de cada pantalla y separación de librerías (`react`, `motion`, `vendor`) en el build.
 - **Tests con Vitest.** En Windows, `npm test` usa `scripts/run-tests.mjs` para normalizar la letra de unidad: con `c:\` en minúscula, Vitest carga módulos duplicados.
+
+## Calidad y pruebas (0.1.2)
+
+| Capa | Herramienta | Alcance |
+|---|---|---|
+| Tipos | `tsc` 7 (estricto, `noUncheckedIndexedAccess`) | Todo `src` |
+| Lint | ESLint 10 + `typescript-eslint` + `react-hooks` (`--max-warnings=0`) | `src`, `e2e` y configuraciones |
+| Formato | Prettier | Todo el código |
+| Unitarios y componentes | Vitest 5 + Testing Library + jsdom | 7 archivos y 102 tests |
+| E2E | Playwright (Chrome local, `channel: 'chrome'`) | Flujos, privacidad con recarga, teclado y reducir movimiento |
+| Accesibilidad | `@axe-core/playwright` (WCAG 2.1 A/AA) | 8 pantallas × tema oscuro y claro |
+
+**ESLint aislado en `tools/lint/`:** `typescript-eslint` aún no admite TypeScript 7 (la versión nativa no expone la API JS). Por eso ESLint tiene su propio `node_modules` con TypeScript 6, **solo para analizar** el código; la comprobación de tipos la sigue haciendo `tsc` 7. Se instala con `npm run lint:setup` y se unificará cuando haya compatibilidad.
+
+**Requisito de Node** (calculado sobre las dependencias instaladas): `^22.22.0 || ^24.0.0 || >=26.0.0`.

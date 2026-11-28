@@ -14,6 +14,7 @@ const baseInstructions = (role: string) =>
 export const ASSISTANTS: AssistantConfig[] = [
   {
     id: 'sofia',
+    sensitiveDomain: true,
     expressiveness: 1,
     name: 'Sofía',
     specialty: 'Apoyo emocional',
@@ -67,6 +68,7 @@ export const ASSISTANTS: AssistantConfig[] = [
   },
   {
     id: 'adrian',
+    sensitiveDomain: true,
     expressiveness: 0.7,
     name: 'Adrián',
     specialty: 'Orientación jurídica',
@@ -120,6 +122,7 @@ export const ASSISTANTS: AssistantConfig[] = [
   },
   {
     id: 'hector',
+    sensitiveDomain: false,
     expressiveness: 0.6,
     name: 'Héctor',
     specialty: 'Seguridad ciudadana',
@@ -142,8 +145,7 @@ export const ASSISTANTS: AssistantConfig[] = [
       accessory: 'earpiece',
     },
     environment: { name: 'Centro de prevención', base: '#121B33', motif: 'grid' },
-    welcomeMessage:
-      `Hola, soy Héctor, un asistente de inteligencia artificial de prevención y orientación ciudadana. No soy un agente de policía: si estás en peligro, llama al ${EMERGENCY_NUMBER}. ¿En qué te ayudo?`,
+    welcomeMessage: `Hola, soy Héctor, un asistente de inteligencia artificial de prevención y orientación ciudadana. No soy un agente de policía: si estás en peligro, llama al ${EMERGENCY_NUMBER}. ¿En qué te ayudo?`,
     suggestedQuestions: [
       'Creo que me han intentado estafar por SMS',
       '¿Cómo protejo mi casa cuando me voy de vacaciones?',
@@ -175,6 +177,7 @@ export const ASSISTANTS: AssistantConfig[] = [
   },
   {
     id: 'elena',
+    sensitiveDomain: true,
     expressiveness: 0.85,
     name: 'Elena',
     specialty: 'Información sanitaria',
@@ -214,11 +217,7 @@ export const ASSISTANTS: AssistantConfig[] = [
     voice: { provider: 'browser', voiceId: 'es-ES-female-clear', rate: 0.98, pitch: 1.02, lang: 'es-ES' },
     aiInstructions: baseInstructions('Elena, asistente de información sanitaria general'),
     protocol: {
-      limitations: [
-        'No diagnostica enfermedades',
-        'No prescribe ni ajusta medicación',
-        'No sustituye a la consulta médica',
-      ],
+      limitations: ['No diagnostica enfermedades', 'No prescribe ni ajusta medicación', 'No sustituye a la consulta médica'],
       escalation: [
         `Ante síntomas graves o urgencia: llamar al ${EMERGENCY_NUMBER}`,
         'Para cualquier síntoma persistente: acudir a tu médico o centro de salud',
@@ -228,6 +227,7 @@ export const ASSISTANTS: AssistantConfig[] = [
   },
   {
     id: 'daniel',
+    sensitiveDomain: false,
     expressiveness: 0.75,
     name: 'Daniel',
     specialty: 'Educación financiera',
@@ -281,6 +281,7 @@ export const ASSISTANTS: AssistantConfig[] = [
   },
   {
     id: 'nora',
+    sensitiveDomain: false,
     expressiveness: 0.9,
     name: 'Nora',
     specialty: 'Asistente personal',
@@ -330,9 +331,10 @@ export const ASSISTANTS: AssistantConfig[] = [
   },
 ]
 
-export const ASSISTANT_MAP: Record<AssistantId, AssistantConfig> = Object.fromEntries(
-  ASSISTANTS.map((a) => [a.id, a]),
-) as Record<AssistantId, AssistantConfig>
+export const ASSISTANT_MAP: Record<AssistantId, AssistantConfig> = Object.fromEntries(ASSISTANTS.map((a) => [a.id, a])) as Record<
+  AssistantId,
+  AssistantConfig
+>
 
 export function getAssistant(id: string | undefined): AssistantConfig | undefined {
   if (!id) return undefined

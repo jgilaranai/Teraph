@@ -25,7 +25,9 @@ export function DesktopLayout() {
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-bg">
       {mode !== 'mobile' && <Sidebar />}
-      <main className={`relative min-w-0 flex-1 ${isRoom ? 'overflow-hidden' : 'overflow-y-auto'} ${mode === 'mobile' ? 'pb-20' : ''}`}>
+      <main
+        className={`relative min-w-0 flex-1 ${isRoom ? 'overflow-hidden' : 'overflow-y-auto'} ${mode === 'mobile' ? 'pb-20' : ''}`}
+      >
         <Suspense fallback={<PageLoader />}>
           <Outlet />
         </Suspense>

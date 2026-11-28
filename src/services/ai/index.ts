@@ -3,9 +3,9 @@ import { MockAIProvider } from './MockAIProvider'
 
 /**
  * Registro de proveedores de IA.
- * Fase 01: solo MockAIProvider.
- * Fase futura: registrar aquí `OpenAIProvider`, que llamará a un backend propio
- * (Responses API / Realtime API) sin exponer claves en el navegador.
+ * Fase actual: solo MockAIProvider (sin coste, sin red).
+ * Fase futura: `OpenAIProvider` llamará a un backend propio (ver docs/BACKEND_CONTRACT.md);
+ * nunca se usarán claves de API en el navegador.
  */
 export type AIProviderId = 'mock'
 
@@ -15,9 +15,19 @@ const registry: Record<AIProviderId, () => AIProvider> = {
 
 let current: AIProvider | null = null
 
-export function getAIProvider(id: AIProviderId = 'mock'): AIProvider {
-  if (!current || current.id !== id) current = registry[id]()
+export function getAIProvider(): AIProvider {
+  current ??= registry.mock()
   return current
 }
+
+/** Sustituye el proveedor activo (tests y futuros proveedores). Devuelve el anterior. */
+export function setAIProvider(provider: AIProvider | null): AIProvider | null {
+  const previous = current
+  current = provider
+  return previous
+}
+
+/** Mientras solo exista el simulador, no hay forma de activar una «IA real». */
+export const REAL_AI_AVAILABLE = false
 
 export { MockAIProvider }

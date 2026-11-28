@@ -1,0 +1,14 @@
+{
+  "name": "teraph-lint",
+  "private": true,
+  "description": "ESLint aislado: typescript-eslint aún no soporta TypeScript 7 (sin API JS), así que usa su propio TypeScript 6 solo para analizar el código.",
+  "type": "module",
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.14.0",
+    "typescript": "~6.0.0",
+    "typescript-eslint": "^8.74.0"
+  }
+}

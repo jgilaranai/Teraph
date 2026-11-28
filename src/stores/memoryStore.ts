@@ -20,6 +20,7 @@ interface MemoryState {
   clearScope: (scope: MemoryScope) => void
   clearAll: () => void
   restoreDemo: () => void
+  resetToInitial: () => void
 }
 
 export const useMemoryStore = create<MemoryState>()(
@@ -36,6 +37,13 @@ export const useMemoryStore = create<MemoryState>()(
       clearScope: (scope) => set((s) => ({ items: s.items.filter((i) => i.scope !== scope) })),
       clearAll: () => set({ items: [] }),
       restoreDemo: () => set({ items: createDemoMemory() }),
+      resetToInitial: () =>
+        set({
+          enabled: true,
+          sharedEnabled: true,
+          perAssistant: { sofia: true, adrian: true, hector: true, elena: true, daniel: true, nora: true },
+          items: createDemoMemory(),
+        }),
     }),
     { name: 'memory', storage: persistStorage, version: 1 },
   ),

@@ -17,7 +17,10 @@ export function BottomNav() {
           key={to}
           to={to}
           className={({ isActive }) =>
-            cx('flex min-w-14 flex-col items-center gap-1 rounded-xl px-2 py-1 text-[10px] font-medium', isActive ? 'text-ink' : 'text-faint')
+            cx(
+              'flex min-w-14 flex-col items-center gap-1 rounded-xl px-2 py-1 text-[10px] font-medium',
+              isActive ? 'text-ink' : 'text-faint',
+            )
           }
         >
           <Icon className="size-5" />

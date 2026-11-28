@@ -78,10 +78,24 @@ function Motif({ motif, color }: { motif: AssistantConfig['environment']['motif'
       return (
         <g>
           {[0, 1, 2, 3, 4, 5].map((i) => (
-            <rect key={i} x={170 + i * 52} y={620 - i * 46} width={30} height={i * 46 + 40} rx={6} fill={color} opacity={0.05 + i * 0.008} />
+            <rect
+              key={i}
+              x={170 + i * 52}
+              y={620 - i * 46}
+              width={30}
+              height={i * 46 + 40}
+              rx={6}
+              fill={color}
+              opacity={0.05 + i * 0.008}
+            />
           ))}
           <path d="M1120 600L1210 520L1290 560L1380 430L1470 380" {...stroke} strokeOpacity={0.18} strokeWidth={2.5} />
-          {[[1210, 520], [1290, 560], [1380, 430], [1470, 380]].map(([x, y]) => (
+          {[
+            [1210, 520],
+            [1290, 560],
+            [1380, 430],
+            [1470, 380],
+          ].map(([x, y]) => (
             <circle key={x} cx={x} cy={y} r={5} fill={color} opacity={0.22} />
           ))}
         </g>
@@ -94,7 +108,9 @@ function Motif({ motif, color }: { motif: AssistantConfig['environment']['motif'
           ))}
           {Array.from({ length: 12 }).map((_, i) => {
             const ang = (i / 12) * Math.PI * 2
-            return <circle key={i} cx={800 + Math.cos(ang) * 360} cy={340 + Math.sin(ang) * 360} r={3} fill={color} opacity={0.22} />
+            return (
+              <circle key={i} cx={800 + Math.cos(ang) * 360} cy={340 + Math.sin(ang) * 360} r={3} fill={color} opacity={0.22} />
+            )
           })}
         </g>
       )

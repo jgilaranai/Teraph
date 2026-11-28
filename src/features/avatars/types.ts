@@ -14,6 +14,8 @@ export interface AvatarRendererProps {
   emotionIntensity: number
   /** Cambia en cada reacción nueva: dispara un micro-gesto (asentimiento). */
   reactionId: number
+  /** Miniaturas decorativas: se ocultan a lectores de pantalla (el texto ya nombra al especialista). */
+  decorative: boolean
 }
 
 export const SVG_CAPABILITIES: AvatarCapabilities = {

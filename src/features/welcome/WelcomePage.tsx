@@ -22,7 +22,10 @@ export default function WelcomePage() {
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: 2.2, ease }}
         />
-        <svg className="absolute top-1/2 left-1/2 aspect-square w-[min(760px,140vw)] -translate-x-1/2 -translate-y-1/2" viewBox="0 0 100 100">
+        <svg
+          className="absolute top-1/2 left-1/2 aspect-square w-[min(760px,140vw)] -translate-x-1/2 -translate-y-1/2"
+          viewBox="0 0 100 100"
+        >
           <motion.circle
             cx="50"
             cy="50"
@@ -86,7 +89,12 @@ export default function WelcomePage() {
         «{APP_TAGLINE}»
       </motion.p>
 
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease, delay: 1.3 }} className="mt-10">
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.8, ease, delay: 1.3 }}
+        className="mt-10"
+      >
         <Button variant="primary" size="lg" onClick={() => navigate(ROUTES.home)} className="group min-w-52">
           Entrar en TERAPH
           <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />

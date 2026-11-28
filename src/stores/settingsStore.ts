@@ -22,9 +22,8 @@ export interface SettingsState {
   emotionalExpressions: boolean
   emotionStrength: 'subtle' | 'normal'
   showEmotionLabel: boolean
-  // Privacidad / demo
+  // Privacidad
   saveHistory: boolean
-  demoMode: boolean
   set: <K extends keyof SettingsValues>(key: K, value: SettingsValues[K]) => void
   reset: () => void
 }
@@ -48,7 +47,6 @@ export const DEFAULT_SETTINGS: SettingsValues = {
   emotionStrength: 'subtle',
   showEmotionLabel: true,
   saveHistory: true,
-  demoMode: true,
 }
 
 export const useSettingsStore = create<SettingsState>()(
@@ -58,6 +56,15 @@ export const useSettingsStore = create<SettingsState>()(
       set: (key, value) => set({ [key]: value } as Partial<SettingsState>),
       reset: () => set(DEFAULT_SETTINGS),
     }),
-    { name: 'settings', storage: persistStorage, version: 1 },
+    {
+      name: 'settings',
+      storage: persistStorage,
+      version: 2,
+      // v1 → v2: se elimina demoMode (no existe IA real que activar mientras solo haya MockAIProvider).
+      migrate: (persisted) => {
+        const { demoMode: _demoMode, ...rest } = (persisted ?? {}) as Partial<SettingsValues> & { demoMode?: boolean }
+        return rest as SettingsValues
+      },
+    },
   ),
 )

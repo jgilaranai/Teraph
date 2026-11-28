@@ -13,6 +13,7 @@ interface UIState {
   toggleChatPanel: () => void
   setChatPanelOpen: (v: boolean) => void
   setChatPanelWidth: (w: number) => void
+  resetToInitial: () => void
 }
 
 export const useUIStore = create<UIState>()(
@@ -25,8 +26,8 @@ export const useUIStore = create<UIState>()(
       setSidebarCollapsed: (v) => set({ sidebarCollapsed: v }),
       toggleChatPanel: () => set((s) => ({ chatPanelOpen: !s.chatPanelOpen })),
       setChatPanelOpen: (v) => set({ chatPanelOpen: v }),
-      setChatPanelWidth: (w) =>
-        set({ chatPanelWidth: Math.round(Math.min(CHAT_PANEL.max, Math.max(CHAT_PANEL.min, w))) }),
+      resetToInitial: () => set({ sidebarCollapsed: false, chatPanelOpen: true, chatPanelWidth: CHAT_PANEL.default }),
+      setChatPanelWidth: (w) => set({ chatPanelWidth: Math.round(Math.min(CHAT_PANEL.max, Math.max(CHAT_PANEL.min, w))) }),
     }),
     { name: 'ui', storage: persistStorage, version: 1 },
   ),

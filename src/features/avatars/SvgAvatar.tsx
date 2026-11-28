@@ -1,7 +1,8 @@
 import { memo, useEffect, useId } from 'react'
 import { motion, useAnimate } from 'motion/react'
-import type { AvatarAppearance, AvatarEmotion, AvatarState, HairStyle, OutfitStyle } from '@/core/types'
+import type { AvatarAppearance, HairStyle, OutfitStyle } from '@/core/types'
 import type { AvatarRendererProps } from './types'
+import { mixHex, resolveExpression, type Expr } from './expression'
 
 /**
  * Renderizador SVG provisional de los especialistas.
@@ -24,8 +25,7 @@ const HAIR_FRONT: Record<HairStyle, string> = {
     'M121 178C116 110 160 72 206 72C254 72 286 112 280 176C272 146 254 122 224 112C204 134 162 146 130 154C125 162 122 170 121 178Z',
   'side-part':
     'M123 168C116 104 158 70 202 70C250 70 284 104 278 162C273 136 262 120 250 112C222 118 176 112 150 98C137 118 129 142 123 168Z',
-  'short-crop':
-    'M126 160C122 106 160 78 200 78C240 78 278 106 274 160C268 132 250 112 200 110C150 112 132 132 126 160Z',
+  'short-crop': 'M126 160C122 106 160 78 200 78C240 78 278 106 274 160C268 132 250 112 200 110C150 112 132 132 126 160Z',
   bun: 'M124 170C120 104 160 76 200 76C240 76 280 104 276 170C271 134 244 110 200 106C156 110 129 134 124 170Z',
   textured:
     'M124 166C116 110 150 68 200 66C250 68 284 110 276 166C270 142 262 128 252 120L240 130L230 114L214 128L200 112L184 128L170 114L158 130L148 122C136 132 128 148 124 166Z',
@@ -40,7 +40,11 @@ function Outfit({ a, style }: { a: AvatarAppearance; style: OutfitStyle }) {
       return (
         <g>
           <path d={torso} fill={a.outfit} />
-          <path d="M162 334L200 404L238 334C224 331 212 330 200 330C188 330 176 331 162 334Z" fill={a.outfitAccent} opacity={0.55} />
+          <path
+            d="M162 334L200 404L238 334C224 331 212 330 200 330C188 330 176 331 162 334Z"
+            fill={a.outfitAccent}
+            opacity={0.55}
+          />
           <path d="M162 334L200 404L200 480L150 480C150 420 154 370 162 334Z" fill="#000" opacity={0.06} />
           <path d="M238 334L200 404L200 480L250 480C250 420 246 370 238 334Z" fill="#000" opacity={0.06} />
           <circle cx={200} cy={428} r={3.5} fill={a.outfitAccent} />
@@ -62,10 +66,26 @@ function Outfit({ a, style }: { a: AvatarAppearance; style: OutfitStyle }) {
       return (
         <g>
           <path d={torso} fill={a.outfit} />
-          <path d="M170 332C178 352 222 352 230 332C220 330 210 329 200 329C190 329 180 330 170 332Z" fill="#000" opacity={0.25} />
+          <path
+            d="M170 332C178 352 222 352 230 332C220 330 210 329 200 329C190 329 180 330 170 332Z"
+            fill="#000"
+            opacity={0.25}
+          />
           <path d="M200 350L200 480" stroke="#fff" strokeOpacity={0.14} strokeWidth={2} />
-          <path d="M84 404C110 386 130 380 150 378" stroke={a.outfitAccent} strokeWidth={4} strokeLinecap="round" opacity={0.85} />
-          <path d="M316 404C290 386 270 380 250 378" stroke={a.outfitAccent} strokeWidth={4} strokeLinecap="round" opacity={0.85} />
+          <path
+            d="M84 404C110 386 130 380 150 378"
+            stroke={a.outfitAccent}
+            strokeWidth={4}
+            strokeLinecap="round"
+            opacity={0.85}
+          />
+          <path
+            d="M316 404C290 386 270 380 250 378"
+            stroke={a.outfitAccent}
+            strokeWidth={4}
+            strokeLinecap="round"
+            opacity={0.85}
+          />
         </g>
       )
     case 'coat':
@@ -94,73 +114,17 @@ function Outfit({ a, style }: { a: AvatarAppearance; style: OutfitStyle }) {
         <g>
           <path d={torso} fill={a.outfit} />
           <path d="M166 312C166 300 234 300 234 312L238 344C226 352 174 352 162 344Z" fill={a.outfit} />
-          <path d="M166 318C186 326 214 326 234 318M164 330C186 338 214 338 236 330" stroke="#000" strokeOpacity={0.2} strokeWidth={2} fill="none" />
+          <path
+            d="M166 318C186 326 214 326 234 318M164 330C186 338 214 338 236 330"
+            stroke="#000"
+            strokeOpacity={0.2}
+            strokeWidth={2}
+            fill="none"
+          />
           <circle cx={200} cy={400} r={5} fill={a.outfitAccent} opacity={0.9} />
         </g>
       )
   }
-}
-
-/* ───────────── Expresiones ───────────── */
-interface Expr {
-  browLift: number
-  /** >0 sube el extremo interior de las cejas (preocupación, empatía). */
-  browTilt: number
-  /** Desplazamiento extra de la ceja derecha (gesto de interés). */
-  browAsym: number
-  lookX: number
-  lookY: number
-  eyeOpen: number
-  /** 0..1 — párpado inferior elevado: "ojos que sonríen". */
-  eyeSquint: number
-  smile: number
-  /** Rubor adicional en las mejillas. */
-  blush: number
-  headRotate: number
-  headY: number
-}
-
-const NEUTRAL_EXTRAS = { browAsym: 0, eyeSquint: 0, blush: 0 }
-
-const EXPRESSIONS: Record<AvatarState, Expr> = {
-  idle: { ...NEUTRAL_EXTRAS, browLift: 0, browTilt: 0, lookX: 0, lookY: 0, eyeOpen: 1, smile: 0.6, headRotate: 0, headY: 0 },
-  listening: { ...NEUTRAL_EXTRAS, browLift: -3, browTilt: 1, lookX: 0, lookY: 0, eyeOpen: 1.08, smile: 0.75, headRotate: 3.5, headY: 2 },
-  thinking: { ...NEUTRAL_EXTRAS, browLift: -2, browTilt: -2, lookX: -4, lookY: -4, eyeOpen: 0.92, smile: 0.15, headRotate: -3, headY: -1 },
-  speaking: { ...NEUTRAL_EXTRAS, browLift: -1, browTilt: 0, lookX: 0, lookY: 0, eyeOpen: 1, smile: 0.45, headRotate: 0, headY: 0 },
-  error: { ...NEUTRAL_EXTRAS, browLift: -2, browTilt: 4, lookX: 0, lookY: 1, eyeOpen: 0.95, smile: -0.4, headRotate: -1.5, headY: 2 },
-}
-
-/**
- * Objetivos de cada emoción. Se mezclan con la expresión del estado según la
- * intensidad, por lo que con intensidades bajas el cambio es muy sutil.
- */
-const EMOTION_TARGETS: Record<AvatarEmotion, Partial<Expr>> = {
-  neutral: {},
-  attentive: { eyeOpen: 1.05, browLift: -1.5, headRotate: 2.5, smile: 0.62 },
-  empathy: { browTilt: 5, browLift: -1, smile: 0.3, headRotate: 5, headY: 1.5, eyeOpen: 0.93, lookY: 1.2, blush: 0.05 },
-  concern: { browTilt: 4.5, browLift: -2.5, smile: 0.05, eyeOpen: 1.05, headRotate: 2, headY: 1 },
-  calm: { browTilt: 1.2, browLift: 0.5, smile: 0.4, eyeOpen: 0.86, eyeSquint: 0.15, headRotate: 0 },
-  warmth: { smile: 1, eyeSquint: 0.55, blush: 0.09, browLift: -2, headRotate: -2.5 },
-  curiosity: { browLift: -2.5, browAsym: -3.5, browTilt: -0.5, eyeOpen: 1.07, headRotate: -5, smile: 0.5 },
-  serious: { browTilt: -2, browLift: 1, smile: 0.05, eyeOpen: 1.03, headRotate: 0, lookX: 0, lookY: 0 },
-}
-
-/** Mezcla dos colores hex (t = proporción del segundo). */
-function mixHex(a: string, b: string, t: number): string {
-  const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16))
-  const [x, y] = [p(a), p(b)]
-  return `#${x.map((v, i) => Math.round(v + ((y[i] ?? v) - v) * t).toString(16).padStart(2, '0')).join('')}`
-}
-
-function blendExpression(base: Expr, target: Partial<Expr>, w: number, locked: (keyof Expr)[]): Expr {
-  if (w <= 0) return base
-  const out = { ...base }
-  for (const key of Object.keys(target) as (keyof Expr)[]) {
-    if (locked.includes(key)) continue
-    const t = target[key]
-    if (t !== undefined) out[key] = base[key] + (t - base[key]) * w
-  }
-  return out
 }
 
 function browPath(side: -1 | 1, style: AvatarAppearance['brows'], e: Expr) {
@@ -186,11 +150,20 @@ function mouthPath(open: number, smile: number) {
   return { d: `M${200 - w} ${y}Q200 ${top} ${200 + w} ${y}Q200 ${bottom} ${200 - w} ${y}Z`, filled: true }
 }
 
-function SvgAvatarBase({ assistant, state, mouthOpen, quality, framing, emotion, emotionIntensity, reactionId }: AvatarRendererProps) {
+function SvgAvatarBase({
+  assistant,
+  state,
+  mouthOpen,
+  quality,
+  framing,
+  emotion,
+  emotionIntensity,
+  reactionId,
+  decorative,
+}: AvatarRendererProps) {
   const a = assistant.avatar
   // En error la expresión del estado manda; pensando, la mirada sigue "buscando la respuesta".
-  const weight = state === 'error' ? 0 : emotionIntensity * (state === 'thinking' ? 0.7 : 1)
-  const e = blendExpression(EXPRESSIONS[state], EMOTION_TARGETS[emotion], weight, state === 'thinking' ? ['lookX', 'lookY'] : [])
+  const e = resolveExpression(state, emotion, emotionIntensity)
   const gid = useId().replace(/:/g, '')
   const animated = quality !== 'low'
 
@@ -209,8 +182,9 @@ function SvgAvatarBase({ assistant, state, mouthOpen, quality, framing, emotion,
     <svg
       viewBox={framing === 'portrait' ? '70 30 260 300' : '0 20 400 460'}
       className="h-full w-full"
-      role="img"
-      aria-label={`Avatar de ${assistant.name}, asistente de IA`}
+      role={decorative ? undefined : 'img'}
+      aria-hidden={decorative || undefined}
+      aria-label={decorative ? undefined : `Avatar de ${assistant.name}, asistente de IA`}
     >
       <defs>
         <radialGradient id={`skin-${gid}`} cx="50%" cy="40%" r="65%">
@@ -255,113 +229,122 @@ function SvgAvatarBase({ assistant, state, mouthOpen, quality, framing, emotion,
           transition={spring}
         >
           <g ref={nodScope}>
-          <g className={animated && quality === 'high' ? 'animate-float' : undefined} style={{ animationDuration: '9s' }}>
-            {a.hairStyle === 'bun' && <path d={HAIR_BACK.bun} fill={`url(#hair-${gid})`} />}
-            {/* Orejas */}
-            <ellipse cx={126} cy={190} rx={10} ry={17} fill={a.skinShade} />
-            <ellipse cx={274} cy={190} rx={10} ry={17} fill={a.skinShade} />
-            <path d={HEAD} fill={`url(#skin-${gid})`} />
+            <g className={animated && quality === 'high' ? 'animate-float' : undefined} style={{ animationDuration: '9s' }}>
+              {a.hairStyle === 'bun' && <path d={HAIR_BACK.bun} fill={`url(#hair-${gid})`} />}
+              {/* Orejas */}
+              <ellipse cx={126} cy={190} rx={10} ry={17} fill={a.skinShade} />
+              <ellipse cx={274} cy={190} rx={10} ry={17} fill={a.skinShade} />
+              <path d={HEAD} fill={`url(#skin-${gid})`} />
 
-            {/* Mejillas */}
-            {[160, 240].map((cx) => (
-              <motion.ellipse
-                key={cx}
-                cx={cx}
-                cy={222}
-                rx={14}
-                ry={8}
-                fill="#FF7E7E"
-                animate={{ opacity: (state === 'listening' ? 0.2 : 0.12) + e.blush }}
-                transition={{ duration: 0.8 }}
-              />
-            ))}
+              {/* Mejillas */}
+              {[160, 240].map((cx) => (
+                <motion.ellipse
+                  key={cx}
+                  cx={cx}
+                  cy={222}
+                  rx={14}
+                  ry={8}
+                  fill="#FF7E7E"
+                  animate={{ opacity: (state === 'listening' ? 0.2 : 0.12) + e.blush }}
+                  transition={{ duration: 0.8 }}
+                />
+              ))}
 
-            {/* Ojos */}
-            {([-1, 1] as const).map((side) => (
-              <g key={side} transform={`translate(${200 + side * 30} 188)`}>
-                <motion.g animate={{ scaleY: e.eyeOpen }} transition={spring}>
-                  <g className={animated ? 'animate-blink' : undefined} style={{ transformOrigin: 'center', transformBox: 'fill-box' }}>
-                    <ellipse rx={13} ry={9.5} fill="#FBFAF8" />
-                    <motion.g animate={{ x: e.lookX, y: e.lookY }} transition={spring}>
-                      <circle r={7.2} fill={a.eyes} />
-                      <circle r={3.4} fill="#0D0A0A" />
-                      <circle cx={2.4} cy={-2.6} r={1.9} fill="#fff" />
-                    </motion.g>
-                    <path d="M-14 -2Q0 -13 14 -2" fill="none" stroke={lineColor} strokeWidth={2.6} strokeLinecap="round" />
-                    {/* Párpado inferior: "ojos que sonríen" (calidez, calma) */}
-                    <motion.path
-                      fill={lidColor}
-                      animate={{
-                        d: `M-16 14L-16 ${9.5 - e.eyeSquint * 3}Q0 ${9.5 - e.eyeSquint * 11} 16 ${9.5 - e.eyeSquint * 3}L16 14Z`,
-                        opacity: e.eyeSquint > 0.03 ? 1 : 0,
-                      }}
-                      transition={spring}
-                    />
-                    <motion.path
-                      fill="none"
-                      stroke={lineColor}
-                      strokeWidth={1.6}
-                      strokeLinecap="round"
-                      animate={{
-                        d: `M-12 ${9.5 - e.eyeSquint * 3.5}Q0 ${9.5 - e.eyeSquint * 11} 12 ${9.5 - e.eyeSquint * 3.5}`,
-                        opacity: e.eyeSquint > 0.03 ? Math.min(0.5, e.eyeSquint) : 0,
-                      }}
-                      transition={spring}
-                    />
-                  </g>
-                </motion.g>
-              </g>
-            ))}
+              {/* Ojos */}
+              {([-1, 1] as const).map((side) => (
+                <g key={side} transform={`translate(${200 + side * 30} 188)`}>
+                  <motion.g animate={{ scaleY: e.eyeOpen }} transition={spring}>
+                    <g
+                      className={animated ? 'animate-blink' : undefined}
+                      style={{ transformOrigin: 'center', transformBox: 'fill-box' }}
+                    >
+                      <ellipse rx={13} ry={9.5} fill="#FBFAF8" />
+                      <motion.g animate={{ x: e.lookX, y: e.lookY }} transition={spring}>
+                        <circle r={7.2} fill={a.eyes} />
+                        <circle r={3.4} fill="#0D0A0A" />
+                        <circle cx={2.4} cy={-2.6} r={1.9} fill="#fff" />
+                      </motion.g>
+                      <path d="M-14 -2Q0 -13 14 -2" fill="none" stroke={lineColor} strokeWidth={2.6} strokeLinecap="round" />
+                      {/* Párpado inferior: "ojos que sonríen" (calidez, calma) */}
+                      <motion.path
+                        fill={lidColor}
+                        animate={{
+                          d: `M-16 14L-16 ${9.5 - e.eyeSquint * 3}Q0 ${9.5 - e.eyeSquint * 11} 16 ${9.5 - e.eyeSquint * 3}L16 14Z`,
+                          opacity: e.eyeSquint > 0.03 ? 1 : 0,
+                        }}
+                        transition={spring}
+                      />
+                      <motion.path
+                        fill="none"
+                        stroke={lineColor}
+                        strokeWidth={1.6}
+                        strokeLinecap="round"
+                        animate={{
+                          d: `M-12 ${9.5 - e.eyeSquint * 3.5}Q0 ${9.5 - e.eyeSquint * 11} 12 ${9.5 - e.eyeSquint * 3.5}`,
+                          opacity: e.eyeSquint > 0.03 ? Math.min(0.5, e.eyeSquint) : 0,
+                        }}
+                        transition={spring}
+                      />
+                    </g>
+                  </motion.g>
+                </g>
+              ))}
 
-            {/* Cejas */}
-            {([-1, 1] as const).map((side) => (
-              <motion.path
-                key={side}
-                animate={{ d: browPath(side, a.brows, e) }}
-                transition={spring}
+              {/* Cejas */}
+              {([-1, 1] as const).map((side) => (
+                <motion.path
+                  key={side}
+                  animate={{ d: browPath(side, a.brows, e) }}
+                  transition={spring}
+                  fill="none"
+                  stroke={a.hair}
+                  strokeWidth={a.brows === 'strong' ? 5 : 3.6}
+                  strokeLinecap="round"
+                />
+              ))}
+
+              {/* Nariz */}
+              <path
+                d="M199 200Q194 216 199 219Q203 221 207 218"
                 fill="none"
-                stroke={a.hair}
-                strokeWidth={a.brows === 'strong' ? 5 : 3.6}
+                stroke={a.skinShade}
+                strokeWidth={2.4}
                 strokeLinecap="round"
               />
-            ))}
 
-            {/* Nariz */}
-            <path d="M199 200Q194 216 199 219Q203 221 207 218" fill="none" stroke={a.skinShade} strokeWidth={2.4} strokeLinecap="round" />
+              {/* Boca (lip-sync) */}
+              <motion.path
+                animate={{ d: mouth.d }}
+                transition={{ type: 'spring', stiffness: 420, damping: 24 }}
+                fill={mouth.filled ? '#6B2E33' : 'none'}
+                stroke={mouth.filled ? '#8C3E44' : '#9A4A4E'}
+                strokeWidth={mouth.filled ? 1.5 : 3}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
 
-            {/* Boca (lip-sync) */}
-            <motion.path
-              animate={{ d: mouth.d }}
-              transition={{ type: 'spring', stiffness: 420, damping: 24 }}
-              fill={mouth.filled ? '#6B2E33' : 'none'}
-              stroke={mouth.filled ? '#8C3E44' : '#9A4A4E'}
-              strokeWidth={mouth.filled ? 1.5 : 3}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
+              {/* Pelo delantero */}
+              <path d={HAIR_FRONT[a.hairStyle]} fill={`url(#hair-${gid})`} />
+              {a.hairStyle === 'long-wavy' && (
+                <path d="M224 112C238 136 262 152 280 176" fill="none" stroke="#fff" strokeOpacity={0.08} strokeWidth={3} />
+              )}
 
-            {/* Pelo delantero */}
-            <path d={HAIR_FRONT[a.hairStyle]} fill={`url(#hair-${gid})`} />
-            {a.hairStyle === 'long-wavy' && (
-              <path d="M224 112C238 136 262 152 280 176" fill="none" stroke="#fff" strokeOpacity={0.08} strokeWidth={3} />
-            )}
-
-            {/* Accesorios */}
-            {a.accessory === 'glasses' && (
-              <g fill="none" stroke="#1A1D2A" strokeWidth={2.6}>
-                <rect x={152} y={175} width={36} height={26} rx={9} fill="#fff" fillOpacity={0.06} />
-                <rect x={212} y={175} width={36} height={26} rx={9} fill="#fff" fillOpacity={0.06} />
-                <path d="M188 186Q200 181 212 186M152 184L128 180M248 184L272 180" />
-              </g>
-            )}
-            {a.accessory === 'earpiece' && (
-              <g>
-                <rect x={270} y={180} width={10} height={18} rx={5} fill="#1B2030" />
-                <path d="M275 196Q272 226 238 240" fill="none" stroke="#1B2030" strokeWidth={2} strokeLinecap="round" />
-                <circle cx={238} cy={240} r={2.6} fill={assistant.color} />
-              </g>
-            )}
-          </g>
+              {/* Accesorios */}
+              {a.accessory === 'glasses' && (
+                <g fill="none" stroke="#1A1D2A" strokeWidth={2.6}>
+                  <rect x={152} y={175} width={36} height={26} rx={9} fill="#fff" fillOpacity={0.06} />
+                  <rect x={212} y={175} width={36} height={26} rx={9} fill="#fff" fillOpacity={0.06} />
+                  <path d="M188 186Q200 181 212 186M152 184L128 180M248 184L272 180" />
+                </g>
+              )}
+              {a.accessory === 'earpiece' && (
+                <g>
+                  <rect x={270} y={180} width={10} height={18} rx={5} fill="#1B2030" />
+                  <path d="M275 196Q272 226 238 240" fill="none" stroke="#1B2030" strokeWidth={2} strokeLinecap="round" />
+                  <circle cx={238} cy={240} r={2.6} fill={assistant.color} />
+                </g>
+              )}
+            </g>
           </g>
         </motion.g>
       </g>

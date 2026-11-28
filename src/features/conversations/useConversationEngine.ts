@@ -3,10 +3,12 @@ import type { AssistantConfig, EmotionReading, Message } from '@/core/types'
 import { getAIProvider } from '@/services/ai'
 import { audioService } from '@/services/audio'
 import { getEmotionAnalyzer } from '@/services/emotion'
-import { useSettingsStore } from '@/stores/settingsStore'
+import { assessRisk } from '@/services/safety'
+import { decidePersistence } from '@/config/privacy'
 import { getPlatform } from '@/platform'
 import { selectConversation, useConversationStore } from '@/stores/conversationStore'
 import { useSessionStore } from '@/stores/sessionStore'
+import { useSettingsStore } from '@/stores/settingsStore'
 import { uid } from '@/hooks/uid'
 
 const VOWELS = /[aeiouáéíóú]/gi
@@ -19,65 +21,130 @@ export function mouthFromWord(word: string): number {
   return Math.min(1, 0.35 + ratio * 0.9)
 }
 
+const isAbort = (err: unknown) => err instanceof DOMException && err.name === 'AbortError'
+
 /**
- * Motor de conversación independiente de la interfaz.
- * Sirve igual para la vista desktop y la futura vista móvil.
+ * Motor de conversación independiente de la interfaz (desktop y futura vista móvil).
+ *
+ * Garantías frente a condiciones de carrera:
+ * - Cada envío es un «turno» (`run`). Cancelar, desmontar o enviar de nuevo invalida el turno
+ *   anterior: sus callbacks dejan de escribir en la sesión.
+ * - La sesión (avatar, subtítulos, emoción) tiene un dueño (`ownerId`). Solo la sala montada
+ *   puede modificarla; una respuesta tardía de otro especialista se descarta.
+ * - `busyRef` impide dos envíos simultáneos aunque React no haya re-renderizado aún.
+ * - Las respuestas interrumpidas quedan marcadas como `cancelled` (con su texto parcial).
+ * - Temporizadores, audio y escucha se limpian al cancelar y al desmontar.
  */
 export function useConversationEngine(assistant: AssistantConfig, initialConversationId: string | null) {
   const [conversationId, setConversationId] = useState<string | null>(initialConversationId)
   const conversation = useConversationStore(selectConversation(conversationId))
-  const { create, addMessage, updateMessage } = useConversationStore.getState()
-  const session = useSessionStore
+  const saveHistory = useSettingsStore((s) => s.saveHistory)
   const [busy, setBusy] = useState(false)
   const [listening, setListening] = useState(false)
+
+  const ownerRef = useRef(uid('room'))
+  const runRef = useRef(0)
+  const busyRef = useRef(false)
+  const mountedRef = useRef(false)
   const abortRef = useRef<AbortController | null>(null)
+  const listenRef = useRef<AbortController | null>(null)
+  const replyRef = useRef<{ convId: string; replyId: string } | null>(null)
   const timersRef = useRef<number[]>([])
   const emotionDecayRef = useRef<number | null>(null)
   /** true mientras dura la emoción provocada por el último mensaje enviado. */
   const emotionHoldRef = useRef(false)
 
-  const later = (fn: () => void, ms: number) => {
-    timersRef.current.push(window.setTimeout(fn, ms))
-  }
-  const clearTimers = () => {
-    timersRef.current.forEach((t) => window.clearTimeout(t))
-    timersRef.current = []
-  }
-
-  /* ───────────── Emociones del avatar ───────────── */
-  const clearEmotionDecay = () => {
-    if (emotionDecayRef.current) window.clearTimeout(emotionDecayRef.current)
-    emotionDecayRef.current = null
-  }
-
-  /** Aplica una lectura emocional al avatar. Solo asiente si la emoción cambia. */
-  const applyEmotion = useCallback((reading: Pick<EmotionReading, 'avatarEmotion' | 'intensity'>) => {
+  /** Acceso a la sesión SOLO si esta sala sigue siendo su dueña. */
+  const session = useCallback(() => {
     const s = useSessionStore.getState()
-    if (!useSettingsStore.getState().emotionalExpressions) {
-      if (s.emotion !== 'neutral') s.setEmotion('neutral', 0)
-      return
-    }
-    const changed = reading.avatarEmotion !== s.emotion
-    const meaningful = reading.avatarEmotion !== 'neutral' && reading.avatarEmotion !== 'attentive'
-    s.setEmotion(reading.avatarEmotion, reading.intensity, changed && meaningful)
+    return s.ownerId === ownerRef.current ? s : null
   }, [])
 
-  /** Vuelve suavemente a neutral pasado un tiempo. */
-  const scheduleEmotionDecay = useCallback((ms: number) => {
-    clearEmotionDecay()
-    emotionDecayRef.current = window.setTimeout(() => {
-      emotionHoldRef.current = false
-      applyEmotion({ avatarEmotion: 'neutral', intensity: 0 })
-    }, ms)
-  }, [applyEmotion])
+  const clearTimers = useCallback(() => {
+    timersRef.current.forEach((t) => window.clearTimeout(t))
+    timersRef.current = []
+  }, [])
+  const later = useCallback((fn: () => void, ms: number) => {
+    timersRef.current.push(window.setTimeout(() => mountedRef.current && fn(), ms))
+  }, [])
+  const clearEmotionDecay = useCallback(() => {
+    if (emotionDecayRef.current) window.clearTimeout(emotionDecayRef.current)
+    emotionDecayRef.current = null
+  }, [])
 
-  /**
-   * Reacción mientras el usuario escribe: el avatar se muestra atento y, si el texto
-   * transmite una emoción clara, responde a ella de forma discreta antes de enviarlo.
-   */
+  /** Marca la respuesta en curso como interrumpida (idempotente). */
+  const markReplyCancelled = useCallback(() => {
+    const reply = replyRef.current
+    if (!reply) return
+    const conv = useConversationStore.getState().conversations.find((c) => c.id === reply.convId)
+    const msg = conv?.messages.find((m) => m.id === reply.replyId)
+    if (msg?.status === 'streaming')
+      useConversationStore.getState().updateMessage(reply.convId, reply.replyId, { status: 'cancelled' })
+    replyRef.current = null
+  }, [])
+
+  /** Invalida el turno actual: aborta, marca el mensaje y libera el bloqueo. */
+  const invalidateRun = useCallback(() => {
+    runRef.current += 1
+    abortRef.current?.abort()
+    abortRef.current = null
+    listenRef.current?.abort()
+    listenRef.current = null
+    markReplyCancelled()
+    busyRef.current = false
+  }, [markReplyCancelled])
+
+  // Montaje: reclamar la sesión. Desmontaje (o cambio de especialista): invalidar todo.
+  useEffect(() => {
+    const owner = uid('room')
+    ownerRef.current = owner
+    mountedRef.current = true
+    useSessionStore.getState().claim(owner)
+    return () => {
+      mountedRef.current = false
+      invalidateRun()
+      clearTimers()
+      clearEmotionDecay()
+      audioService.stopSpeaking()
+      useSessionStore.getState().release(owner)
+    }
+  }, [assistant.id, invalidateRun, clearTimers, clearEmotionDecay])
+
+  useEffect(() => {
+    setConversationId(initialConversationId)
+  }, [initialConversationId, assistant.id])
+
+  /* ───────────── Emociones del avatar ───────────── */
+  const applyEmotion = useCallback(
+    (reading: Pick<EmotionReading, 'avatarEmotion' | 'intensity'>) => {
+      const s = session()
+      if (!s) return
+      if (!useSettingsStore.getState().emotionalExpressions) {
+        if (s.emotion !== 'neutral') s.setEmotion('neutral', 0)
+        return
+      }
+      const changed = reading.avatarEmotion !== s.emotion
+      const meaningful = reading.avatarEmotion !== 'neutral' && reading.avatarEmotion !== 'attentive'
+      s.setEmotion(reading.avatarEmotion, reading.intensity, changed && meaningful)
+    },
+    [session],
+  )
+
+  const scheduleEmotionDecay = useCallback(
+    (ms: number) => {
+      clearEmotionDecay()
+      emotionDecayRef.current = window.setTimeout(() => {
+        emotionHoldRef.current = false
+        applyEmotion({ avatarEmotion: 'neutral', intensity: 0 })
+      }, ms)
+    },
+    [applyEmotion, clearEmotionDecay],
+  )
+
+  /** Reacción mientras el usuario escribe (atento + emoción discreta si la hay). */
   const observeDraft = useCallback(
     (draft: string) => {
-      if (busy || listening) return
+      if (busyRef.current || listenRef.current) return
       if (!draft.trim()) {
         if (!emotionHoldRef.current) applyEmotion({ avatarEmotion: 'neutral', intensity: 0 })
         return
@@ -87,25 +154,10 @@ export function useConversationEngine(assistant: AssistantConfig, initialConvers
       const reading = getEmotionAnalyzer().analyze(draft)
       applyEmotion(reading.avatarEmotion === 'neutral' ? { avatarEmotion: 'attentive', intensity: 0.6 } : reading)
     },
-    [applyEmotion, busy, listening],
+    [applyEmotion, clearEmotionDecay],
   )
 
-  // Al cambiar de especialista o conversación: reiniciar el estado de la sesión.
-  useEffect(() => {
-    setConversationId(initialConversationId)
-  }, [initialConversationId, assistant.id])
-
-  useEffect(() => {
-    session.getState().reset()
-    return () => {
-      abortRef.current?.abort()
-      clearTimers()
-      clearEmotionDecay()
-      audioService.stopSpeaking()
-      session.getState().reset()
-    }
-  }, [assistant.id, session])
-
+  /* ───────────── Conversación ───────────── */
   const welcome: Message = useMemo(
     () => ({
       id: `welcome_${assistant.id}`,
@@ -118,35 +170,56 @@ export function useConversationEngine(assistant: AssistantConfig, initialConvers
     [assistant],
   )
 
-  const messages: Message[] = conversation?.messages.length ? conversation.messages : [welcome]
+  const messages: Message[] = useMemo(
+    () => (conversation?.messages.length ? conversation.messages : [welcome]),
+    [conversation, welcome],
+  )
+
+  /** Persistencia que tendrá (o tiene) esta conversación según la política de privacidad. */
+  const persistenceInfo = useMemo(() => {
+    if (conversation) {
+      const decided = decidePersistence(assistant, saveHistory)
+      return {
+        persistence: conversation.persistence,
+        reason: conversation.persistence === 'temporary' ? (decided.reason ?? 'history-disabled') : null,
+      }
+    }
+    return decidePersistence(assistant, saveHistory)
+  }, [assistant, conversation, saveHistory])
 
   const ensureConversation = useCallback((): string => {
-    if (conversationId && useConversationStore.getState().conversations.some((c) => c.id === conversationId)) {
-      return conversationId
-    }
-    const id = create(assistant.id, { ...welcome, id: uid('m'), createdAt: Date.now() })
+    const store = useConversationStore.getState()
+    if (conversationId && store.conversations.some((c) => c.id === conversationId)) return conversationId
+    const { persistence } = decidePersistence(assistant, useSettingsStore.getState().saveHistory)
+    const id = store.create(assistant.id, persistence, { ...welcome, id: uid('m'), createdAt: Date.now() })
     setConversationId(id)
     return id
-  }, [assistant.id, conversationId, create, welcome])
+  }, [assistant, conversationId, welcome])
 
   const send = useCallback(
     async (raw: string) => {
       const text = raw.trim()
-      if (!text || busy) return
+      if (!text || busyRef.current || !mountedRef.current) return
+      busyRef.current = true
+      const run = ++runRef.current
+      const live = () => mountedRef.current && runRef.current === run
+      setBusy(true)
       clearTimers()
       audioService.stopSpeaking()
-      const convId = ensureConversation()
-      const { setAvatarState, setSubtitle, setError, setMouthOpen } = session.getState()
 
-      addMessage(convId, { id: uid('m'), role: 'user', content: text, createdAt: Date.now(), status: 'done' })
+      const store = useConversationStore.getState()
+      const convId = ensureConversation()
+      store.addMessage(convId, { id: uid('m'), role: 'user', content: text, createdAt: Date.now(), status: 'done' })
       audioService.cue('send')
-      // El avatar responde emocionalmente a lo que acabas de contarle.
+
+      // Seguridad (independiente de las emociones) y reacción emocional del avatar.
+      const risk = assessRisk(text)
+      if (risk.level === 'emergency') session()?.setSafety({ categories: risk.categories, at: Date.now() })
       clearEmotionDecay()
       emotionHoldRef.current = true
       applyEmotion(getEmotionAnalyzer().analyze(text))
-      setBusy(true)
-      setError(null)
-      setSubtitle('')
+      session()?.setError(null)
+      session()?.setSubtitle('')
 
       const controller = new AbortController()
       abortRef.current = controller
@@ -158,44 +231,52 @@ export function useConversationEngine(assistant: AssistantConfig, initialConvers
         const response = await getAIProvider().generate(
           { assistantId: assistant.id, messages: history },
           {
-            onThinking: () => setAvatarState('thinking'),
+            onThinking: () => live() && session()?.setAvatarState('thinking'),
             onStart: () => {
-              setAvatarState('speaking')
-              addMessage(convId, {
+              if (!live()) return
+              replyRef.current = { convId, replyId }
+              session()?.setAvatarState('speaking')
+              useConversationStore.getState().addMessage(convId, {
                 id: replyId,
                 role: 'assistant',
                 content: '',
                 createdAt: Date.now(),
-                simulated: true,
+                simulated: getAIProvider().simulated,
                 status: 'streaming',
               })
             },
             onToken: (chunk) => {
+              if (!live()) return
               content += chunk
-              updateMessage(convId, replyId, { content })
-              setSubtitle(content)
-              setMouthOpen(mouthFromWord(chunk))
+              useConversationStore.getState().updateMessage(convId, replyId, { content })
+              session()?.setSubtitle(content)
+              session()?.setMouthOpen(mouthFromWord(chunk))
             },
           },
           controller.signal,
         )
-        updateMessage(convId, replyId, { content: response.content, status: 'done', simulated: response.simulated })
-        setMouthOpen(0)
+        if (!live()) return
+        useConversationStore
+          .getState()
+          .updateMessage(convId, replyId, { content: response.content, status: 'done', simulated: response.simulated })
+        replyRef.current = null
+        session()?.setMouthOpen(0)
         audioService.cue('receive')
         audioService.speak(response.content, assistant.voice)
-        later(() => setAvatarState('idle'), 450)
-        later(() => setSubtitle(''), 6000)
+        later(() => session()?.setAvatarState('idle'), 450)
+        later(() => session()?.setSubtitle(''), 6000)
         scheduleEmotionDecay(9000)
       } catch (err) {
-        if (err instanceof DOMException && err.name === 'AbortError') return
+        if (isAbort(err) || !live()) return // cancelado: invalidateRun ya marcó el mensaje
         const msg = err instanceof Error ? err.message : 'Error desconocido'
-        setMouthOpen(0)
-        setAvatarState('error')
-        setError(msg)
+        const s = session()
+        s?.setMouthOpen(0)
+        s?.setAvatarState('error')
+        s?.setError(msg)
         audioService.cue('error')
-        if (content) updateMessage(convId, replyId, { status: 'error' })
+        if (replyRef.current) useConversationStore.getState().updateMessage(convId, replyId, { status: 'error' })
         else
-          addMessage(convId, {
+          useConversationStore.getState().addMessage(convId, {
             id: replyId,
             role: 'assistant',
             content: `No he podido responder. ${msg}`,
@@ -203,69 +284,92 @@ export function useConversationEngine(assistant: AssistantConfig, initialConvers
             simulated: true,
             status: 'error',
           })
+        replyRef.current = null
         later(() => {
-          setAvatarState('idle')
-          setError(null)
+          session()?.setAvatarState('idle')
+          session()?.setError(null)
         }, 4200)
         scheduleEmotionDecay(5000)
       } finally {
-        setBusy(false)
-        abortRef.current = null
+        if (runRef.current === run) {
+          busyRef.current = false
+          abortRef.current = null
+        }
+        if (mountedRef.current && runRef.current === run) setBusy(false)
       }
     },
-    [addMessage, applyEmotion, assistant, busy, ensureConversation, scheduleEmotionDecay, session, updateMessage],
+    [applyEmotion, assistant, clearEmotionDecay, clearTimers, ensureConversation, later, scheduleEmotionDecay, session],
   )
 
-  /** Escucha simulada: no se captura audio en la fase 01. */
-  const listenRef = useRef<AbortController | null>(null)
+  /** Escucha SIMULADA: no se captura audio en esta fase. */
   const startListening = useCallback(async () => {
-    if (busy || listening) return
-    const { setAvatarState, setSubtitle } = session.getState()
+    if (busyRef.current || listenRef.current || !mountedRef.current) return
+    const s = session()
     clearTimers()
     audioService.stopSpeaking()
     setListening(true)
-    setAvatarState('listening')
-    setSubtitle('')
+    s?.setAvatarState('listening')
+    // Al escuchar, la emoción del mensaje anterior deja de mostrarse (E5 de la auditoría 0.1.1).
+    clearEmotionDecay()
+    emotionHoldRef.current = false
+    applyEmotion({ avatarEmotion: 'neutral', intensity: 0 })
+    s?.setSubtitle('')
     audioService.cue('listen')
     const controller = new AbortController()
     listenRef.current = controller
-    // Frase de ejemplo: la primera sugerencia que el usuario aún no ha preguntado.
     const asked = new Set(messages.filter((m) => m.role === 'user').map((m) => m.content))
     const hint = assistant.suggestedQuestions.find((q) => !asked.has(q)) ?? assistant.suggestedQuestions[0]
     try {
-      const result = await getPlatform().speechRecognition.start({
-        lang: assistant.voice.lang,
-        hint,
-        signal: controller.signal,
-      })
+      const result = await getPlatform().speechRecognition.start({ lang: assistant.voice.lang, hint, signal: controller.signal })
+      if (listenRef.current !== controller || !mountedRef.current) return
+      listenRef.current = null
       setListening(false)
       await send(result.transcript)
     } catch {
+      if (listenRef.current === controller) listenRef.current = null
+      if (!mountedRef.current) return
       setListening(false)
-      setAvatarState('idle')
+      session()?.setAvatarState('idle')
     }
-  }, [assistant, busy, listening, messages, send, session])
+  }, [applyEmotion, assistant, clearEmotionDecay, clearTimers, messages, send, session])
 
   const stopListening = useCallback(() => {
     listenRef.current?.abort()
     listenRef.current = null
-  }, [])
+    setListening(false)
+    session()?.setAvatarState('idle')
+  }, [session])
 
+  /** Cancela la respuesta o la escucha en curso y restaura el avatar. */
   const cancel = useCallback(() => {
-    abortRef.current?.abort()
-    stopListening()
+    invalidateRun()
+    clearTimers()
     audioService.stopSpeaking()
-    const s = session.getState()
-    const conv = useConversationStore.getState().conversations.find((c) => c.id === conversationId)
-    conv?.messages.forEach((m) => m.status === 'streaming' && updateMessage(conv.id, m.id, { status: 'done' }))
-    s.setMouthOpen(0)
-    s.setAvatarState('idle')
+    const s = session()
+    s?.setMouthOpen(0)
+    s?.setSubtitle('')
+    s?.setAvatarState('idle')
     setBusy(false)
-  }, [conversationId, session, stopListening, updateMessage])
+    setListening(false)
+    scheduleEmotionDecay(3000)
+  }, [clearTimers, invalidateRun, scheduleEmotionDecay, session])
 
-  useEffect(() => () => listenRef.current?.abort(), [])
+  const dismissSafety = useCallback(() => session()?.setSafety(null), [session])
 
-  return { conversationId, conversation, messages, send, observeDraft, busy, listening, startListening, stopListening, cancel }
+  return {
+    conversationId,
+    conversation,
+    messages,
+    persistence: persistenceInfo,
+    send,
+    observeDraft,
+    busy,
+    listening,
+    startListening,
+    stopListening,
+    cancel,
+    dismissSafety,
+  }
 }
 
 export type ConversationEngine = ReturnType<typeof useConversationEngine>

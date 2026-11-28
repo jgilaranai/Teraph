@@ -54,6 +54,8 @@ export interface AssistantConfig {
   personality: string[]
   /** 0..1 — cuánto se le notan las emociones (personalidades más contenidas = menos). */
   expressiveness: number
+  /** Ámbito sensible (salud, derecho, psicología): sus conversaciones no se guardan en esta fase. */
+  sensitiveDomain: boolean
   color: string
   colorSoft: string
   avatar: AvatarAppearance

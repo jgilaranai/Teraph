@@ -1,10 +1,19 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type KeyboardEvent, type PointerEvent as RPointerEvent } from 'react'
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent as RPointerEvent,
+} from 'react'
 import { motion, AnimatePresence } from 'motion/react'
-import { ArrowUp, History, PanelRightClose, Plus, Square, TriangleAlert } from 'lucide-react'
+import { ArrowUp, CircleSlash, EyeOff, History, PanelRightClose, Plus, Square, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router'
 import type { AssistantConfig, AvatarState, Message } from '@/core/types'
 import { ROUTES } from '@/core/constants'
 import { clockTime } from '@/hooks/format'
+import { TEMPORARY_REASON_TEXT } from '@/config/privacy'
 import { accentVars, cx, IconButton, SimulationBadge } from '@/components/ui'
 import { CHAT_PANEL, useUIStore } from '@/stores/uiStore'
 import type { ConversationEngine } from './useConversationEngine'
@@ -91,7 +100,10 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
 
   return (
     <aside
-      className={cx('relative flex h-full shrink-0 flex-col border-l border-line bg-bg-2', variant === 'sheet' && 'w-full border-l-0')}
+      className={cx(
+        'relative flex h-full shrink-0 flex-col border-l border-line bg-bg-2',
+        variant === 'sheet' && 'w-full border-l-0',
+      )}
       style={variant === 'side' ? { width } : undefined}
       aria-label="Panel de conversación"
     >
@@ -119,13 +131,30 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
       <header className="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-line px-4">
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold">{engine.conversation?.title ?? `Conversación con ${a.name}`}</p>
-          <ActivityIndicator state={avatarState} color={a.color} />
+          <div className="flex items-center gap-2">
+            <ActivityIndicator state={avatarState} color={a.color} />
+            {engine.persistence.persistence === 'temporary' && engine.persistence.reason && (
+              <span
+                className="inline-flex items-center gap-1 rounded-full bg-warning/10 px-1.5 py-px text-[10.5px] font-medium text-warning"
+                title={TEMPORARY_REASON_TEXT[engine.persistence.reason]}
+                tabIndex={0}
+                aria-label={`Conversación temporal. ${TEMPORARY_REASON_TEXT[engine.persistence.reason]}`}
+              >
+                <EyeOff className="size-3" aria-hidden /> Temporal
+              </span>
+            )}
+          </div>
         </div>
         <div className="flex items-center">
           <IconButton label="Nueva conversación" size="sm" onClick={onNewConversation}>
             <Plus className="size-4" />
           </IconButton>
-          <Link to={ROUTES.history} aria-label="Historial" title="Historial" className="inline-flex size-8 items-center justify-center rounded-full text-muted hover:bg-white/[0.05] hover:text-ink">
+          <Link
+            to={ROUTES.history}
+            aria-label="Historial"
+            title="Historial"
+            className="inline-flex size-8 items-center justify-center rounded-full text-muted hover:bg-white/[0.05] hover:text-ink"
+          >
             <History className="size-4" />
           </Link>
           <IconButton label="Ocultar panel" size="sm" onClick={onClose}>
@@ -142,17 +171,33 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
           ))}
           <AnimatePresence>
             {avatarState === 'thinking' && (
-              <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="flex items-center gap-2 pl-1 text-xs text-muted">
+              <motion.div
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                className="flex items-center gap-2 pl-1 text-xs text-muted"
+              >
                 <span className="flex gap-1">
                   {[0, 1, 2].map((i) => (
-                    <motion.span key={i} className="size-1.5 rounded-full" style={{ backgroundColor: a.color }} animate={{ opacity: [0.25, 1, 0.25] }} transition={{ duration: 1, repeat: Infinity, delay: i * 0.15 }} />
+                    <motion.span
+                      key={i}
+                      className="size-1.5 rounded-full"
+                      style={{ backgroundColor: a.color }}
+                      animate={{ opacity: [0.25, 1, 0.25] }}
+                      transition={{ duration: 1, repeat: Infinity, delay: i * 0.15 }}
+                    />
                   ))}
                 </span>
                 {a.name} está pensando…
               </motion.div>
             )}
             {listening && (
-              <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="pl-1 text-xs text-muted">
+              <motion.p
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="pl-1 text-xs text-muted"
+              >
                 Escuchando… (micrófono simulado)
               </motion.p>
             )}
@@ -196,13 +241,22 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
               <Square className="size-3.5 fill-current" />
             </IconButton>
           ) : (
-            <IconButton label="Enviar" tone="solid" accent={a.color} size="md" onClick={submit} disabled={!draft.trim()} className="size-9">
+            <IconButton
+              label="Enviar"
+              tone="solid"
+              accent={a.color}
+              size="md"
+              onClick={submit}
+              disabled={!draft.trim()}
+              className="size-9"
+            >
               <ArrowUp className="size-4" />
             </IconButton>
           )}
         </div>
         <p className="mt-2 px-1 text-[11px] leading-snug text-faint">
-          Respuestas simuladas · {a.name} es una IA y no ofrece asesoramiento profesional. Escribe <code className="text-muted">/error</code> para probar el estado de error.
+          Respuestas simuladas · {a.name} es una IA y no ofrece asesoramiento profesional. Escribe{' '}
+          <code className="text-muted">/error</code> para probar el estado de error.
         </p>
       </div>
     </aside>
@@ -212,20 +266,47 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
 function MessageBubble({ m, assistant: a }: { m: Message; assistant: AssistantConfig }) {
   const isUser = m.role === 'user'
   return (
-    <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className={cx('flex flex-col', isUser ? 'items-end' : 'items-start')}>
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.25 }}
+      className={cx('flex flex-col', isUser ? 'items-end' : 'items-start')}
+    >
       <div
         className={cx(
           'max-w-[92%] rounded-2xl px-3.5 py-2.5 text-[14px] leading-relaxed whitespace-pre-wrap',
-          isUser ? 'rounded-br-md bg-primary/90 text-white' : m.status === 'error' ? 'rounded-bl-md border border-danger/20 bg-danger/10 text-danger' : 'rounded-bl-md bg-surface text-ink',
+          isUser
+            ? 'rounded-br-md bg-primary/90 text-white'
+            : m.status === 'error'
+              ? 'rounded-bl-md border border-danger/20 bg-danger/10 text-danger'
+              : m.status === 'cancelled'
+                ? 'rounded-bl-md border border-dashed border-line-strong bg-surface/60 text-ink/80'
+                : 'rounded-bl-md bg-surface text-ink',
         )}
+        data-status={m.status ?? 'done'}
       >
-        {m.status === 'error' && <TriangleAlert className="mr-1.5 mb-0.5 inline size-3.5" />}
-        {m.content}
-        {m.status === 'streaming' && <span className="ml-0.5 inline-block h-3.5 w-[2px] animate-pulse align-middle" style={{ backgroundColor: a.color }} />}
+        {m.status === 'error' && <TriangleAlert className="mr-1.5 mb-0.5 inline size-3.5" aria-hidden />}
+        {m.content || (m.status === 'cancelled' ? '…' : '')}
+        {m.status === 'streaming' && (
+          <span
+            className="ml-0.5 inline-block h-3.5 w-[2px] animate-pulse align-middle"
+            style={{ backgroundColor: a.color }}
+            aria-hidden
+          />
+        )}
       </div>
       <div className="mt-1 flex items-center gap-2 px-1 text-[11px] text-faint">
-        {!isUser && <span className="accent-text" style={accentVars(a)}>{a.name}</span>}
+        {!isUser && (
+          <span className="accent-text" style={accentVars(a)}>
+            {a.name}
+          </span>
+        )}
         <span>{clockTime(m.createdAt)}</span>
+        {m.status === 'cancelled' && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-white/[0.06] px-2 py-0.5 font-medium text-muted">
+            <CircleSlash className="size-3" aria-hidden /> Respuesta interrumpida
+          </span>
+        )}
         {!isUser && m.simulated && <SimulationBadge />}
       </div>
     </motion.div>
@@ -245,7 +326,9 @@ export function ActivityIndicator({ state, color }: { state: AvatarState; color:
   return (
     <p className="flex items-center gap-1.5 text-xs text-muted">
       <span className="relative flex size-2">
-        {state !== 'idle' && state !== 'error' && <span className="absolute inset-0 animate-ping rounded-full opacity-60" style={{ backgroundColor: c }} />}
+        {state !== 'idle' && state !== 'error' && (
+          <span className="absolute inset-0 animate-ping rounded-full opacity-60" style={{ backgroundColor: c }} />
+        )}
         <span className="relative size-2 rounded-full" style={{ backgroundColor: c }} />
       </span>
       {STATE_TEXT[state]}

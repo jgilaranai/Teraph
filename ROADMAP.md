@@ -12,8 +12,24 @@ Cada fase empieza solo con autorización expresa, sobre todo si implica servicio
 - Tema oscuro y claro, accesibilidad, movimiento reducido y calidad de animación.
 - Coste: 0 €.
 
+## ✅ 0.1.1 — Reacciones emocionales de los avatares
+
+## ✅ 0.1.2 — Estabilización tras la auditoría JARVIS (78/100)
+
+- Privacidad: historial desactivable con borrado inmediato, separación demo/real y temporal/persistente, borrado total, y ámbitos sensibles nunca persistidos.
+- Motor de conversación sin condiciones de carrera (turnos, propietario de la sesión, estado `cancelled`).
+- Modo demostración no desactivable; simulaciones identificadas (también el micrófono).
+- Detector de riesgo independiente de las emociones (112 / 024 / 016).
+- ESLint, Prettier, tests de componentes, E2E con Playwright y accesibilidad con axe (WCAG AA sin violaciones graves).
+- Especificación del avatar 3D de Sofía y contrato del backend de IA (solo documentos).
+- Coste: 0 €.
+
+**Siguiente paso: TERAPH 0.2, solo con autorización.**
+
 ## Fase 02 — Avatares 3D (coste previsto: 0 €)
 
+- Base técnica lista: [AVATAR_SPECIFICATION.md](AVATAR_SPECIFICATION.md), `expression.ts` y `rig/blendshapes.ts` (con tests).
+- Primer personaje: **Sofía**.
 - Instalar Three.js y React Three Fiber.
 - `ThreeAvatar` con modelos GLB/GLTF estilizados: esqueleto y morph targets para expresiones y visemas.
 - Respiración, parpadeo, gestos y animaciones de escucha, pensamiento y conversación.
@@ -22,6 +38,7 @@ Cada fase empieza solo con autorización expresa, sobre todo si implica servicio
 
 ## Fase 03 — IA real (requiere autorización y presupuesto)
 
+- Contrato ya documentado: [docs/BACKEND_CONTRACT.md](docs/BACKEND_CONTRACT.md).
 - Backend propio (Supabase Edge Functions) que custodie la clave de OpenAI.
 - `OpenAIProvider` (Responses API, streaming) registrado en `services/ai`.
 - Instrucciones y protocolos de seguridad por especialista; detección de situaciones de riesgo y derivación.

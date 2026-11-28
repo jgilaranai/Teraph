@@ -32,7 +32,12 @@ export default function SpecialistProfilePage() {
           className="relative aspect-[4/5] max-h-[78vh] overflow-hidden rounded-panel hairline lg:sticky lg:top-8"
         >
           <EnvironmentScene assistant={a} />
-          <AvatarEngine assistant={a} state="idle" quality={quality} className="absolute inset-x-0 bottom-0 mx-auto h-[92%] w-full" />
+          <AvatarEngine
+            assistant={a}
+            state="idle"
+            quality={quality}
+            className="absolute inset-x-0 bottom-0 mx-auto h-[92%] w-full"
+          />
           <div className="absolute top-4 left-4 flex gap-2">
             <AIBadge className="bg-black/30 text-white/80 backdrop-blur" />
           </div>
@@ -43,7 +48,11 @@ export default function SpecialistProfilePage() {
         </motion.div>
 
         {/* Información */}
-        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease, delay: 0.08 }}>
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, ease, delay: 0.08 }}
+        >
           <div className="flex items-center gap-2">
             <span className="size-2 rounded-full" style={{ backgroundColor: a.color }} />
             <p className="accent-text text-sm font-medium" style={accentVars(a)}>
@@ -62,7 +71,13 @@ export default function SpecialistProfilePage() {
           <p className="mt-6 max-w-2xl text-[15px] leading-relaxed text-ink/85">{a.description}</p>
 
           <div className="mt-7 flex flex-wrap gap-3">
-            <Button variant="primary" size="lg" accent={a.color} icon={<MessageCircle className="size-4" />} onClick={() => navigate(ROUTES.room(a.id))}>
+            <Button
+              variant="primary"
+              size="lg"
+              accent={a.color}
+              icon={<MessageCircle className="size-4" />}
+              onClick={() => navigate(ROUTES.room(a.id))}
+            >
               Iniciar conversación
             </Button>
           </div>

@@ -4,6 +4,7 @@ import { router } from './router'
 import { SettingsEffects } from '@/core/providers/SettingsEffects'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
 import { PageLoader } from '@/components/PageLoader'
+import { ConfirmHost } from '@/components/ConfirmHost'
 
 export function App() {
   return (
@@ -12,6 +13,7 @@ export function App() {
         <Suspense fallback={<PageLoader />}>
           <RouterProvider router={router} />
         </Suspense>
+        <ConfirmHost />
       </SettingsEffects>
     </ErrorBoundary>
   )

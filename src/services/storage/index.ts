@@ -11,6 +11,21 @@ const platformStateStorage: StateStorage = {
 
 export const persistStorage = createJSONStorage(() => platformStateStorage)
 
-export function clearAllTeraphData(keys: string[]) {
-  keys.forEach((k) => getPlatform().storage.removeItem(STORAGE_PREFIX + k))
+/** Claves persistidas por TERAPH (sin prefijo). */
+export const STORE_KEYS = { settings: 'settings', ui: 'ui', conversations: 'conversations', memory: 'memory' } as const
+
+/** Lee el valor crudo persistido de un store (útil para verificaciones y tests). */
+export function readPersisted(name: string): string | null {
+  return getPlatform().storage.getItem(STORAGE_PREFIX + name)
+}
+
+/**
+ * Borra del dispositivo TODOS los datos de TERAPH (cualquier clave con el prefijo).
+ * Los stores en memoria deben reiniciarse después (ver `wipeAllData` en stores/dataControl).
+ */
+export function removeAllPersistedData(): number {
+  const storage = getPlatform().storage
+  const keys = storage.keys().filter((k) => k.startsWith(STORAGE_PREFIX))
+  keys.forEach((k) => storage.removeItem(k))
+  return keys.length
 }

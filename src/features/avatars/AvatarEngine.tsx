@@ -61,6 +61,7 @@ export function AvatarEngine({
           mouthOpen={mouthOpen}
           quality={quality}
           framing={framing}
+          decorative={!showStateFx}
           emotion={emotion}
           emotionIntensity={Math.min(1, emotionIntensity * assistant.expressiveness)}
           reactionId={reactionId}

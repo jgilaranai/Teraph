@@ -17,7 +17,7 @@
   --color-primary-soft: #b7aeff;
   --color-ink: #f5f7ff;
   --color-muted: #9099b3;
-  --color-faint: #5d6684;
+  --color-faint: #838ca9; /* ≥4.5:1 sobre todas las superficies (WCAG AA) */
   --color-danger: #ff7a8a;
   --color-success: #5fd4a4;
   --color-warning: #f2c46d;
@@ -39,20 +39,42 @@
   --animate-spin-slow: spin 9s linear infinite;
 
   @keyframes breathe {
-    0%, 100% { transform: translateY(0) scaleY(1); }
-    50% { transform: translateY(-1.2px) scaleY(1.012); }
+    0%,
+    100% {
+      transform: translateY(0) scaleY(1);
+    }
+    50% {
+      transform: translateY(-1.2px) scaleY(1.012);
+    }
   }
   @keyframes blink {
-    0%, 92%, 100% { transform: scaleY(1); }
-    95% { transform: scaleY(0.08); }
+    0%,
+    92%,
+    100% {
+      transform: scaleY(1);
+    }
+    95% {
+      transform: scaleY(0.08);
+    }
   }
   @keyframes float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-6px); }
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-6px);
+    }
   }
   @keyframes pulse-ring {
-    0% { transform: scale(0.92); opacity: 0.55; }
-    100% { transform: scale(1.18); opacity: 0; }
+    0% {
+      transform: scale(0.92);
+      opacity: 0.55;
+    }
+    100% {
+      transform: scale(1.18);
+      opacity: 0;
+    }
   }
 }
 
@@ -66,9 +88,13 @@
   --color-line-strong: rgb(11 16 32 / 0.14);
   --color-ink: #0f1428;
   --color-muted: #5a6280;
-  --color-faint: #8a91a8;
+  --color-faint: #596079;
   --color-primary: #6f5bf0;
-  --color-primary-soft: #7d6ef5;
+  --color-primary-soft: #5242c8;
+  /* Estados oscurecidos para texto sobre fondo claro (WCAG AA) */
+  --color-warning: #7a4f00;
+  --color-danger: #a61f33;
+  --color-success: #17694a;
   --shadow-soft: 0 1px 2px rgb(11 16 32 / 0.05), 0 12px 32px -16px rgb(11 16 32 / 0.18);
   --shadow-lift: 0 1px 2px rgb(11 16 32 / 0.06), 0 24px 48px -20px rgb(11 16 32 / 0.25);
 }
@@ -92,19 +118,26 @@
     font-size: calc(16px * var(--font-scale, 1));
     color-scheme: dark;
   }
-  :root[data-theme='light'] { color-scheme: light; }
+  :root[data-theme='light'] {
+    color-scheme: light;
+  }
   body {
     @apply bg-bg text-ink font-sans antialiased;
     font-feature-settings: 'cv11', 'ss01';
     overflow: hidden;
   }
-  ::selection { background: color-mix(in oklab, var(--color-primary) 40%, transparent); }
+  ::selection {
+    background: color-mix(in oklab, var(--color-primary) 40%, transparent);
+  }
   :focus-visible {
     outline: 2px solid var(--color-primary-soft);
     outline-offset: 2px;
     border-radius: 8px;
   }
-  * { scrollbar-width: thin; scrollbar-color: var(--color-line-strong) transparent; }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
 }
 
 @layer components {
@@ -113,11 +146,19 @@
     backdrop-filter: blur(18px) saturate(1.2);
     -webkit-backdrop-filter: blur(18px) saturate(1.2);
   }
-  .hairline { border: 1px solid var(--color-line); }
-  .text-balance { text-wrap: balance; }
+  .hairline {
+    border: 1px solid var(--color-line);
+  }
+  .text-balance {
+    text-wrap: balance;
+  }
   /* Texto con el color del especialista, legible en ambos temas (--a, --as vía accentVars). */
-  .accent-text { color: var(--as, var(--color-primary-soft)); }
-  :root[data-theme='light'] .accent-text { color: color-mix(in oklab, var(--a, var(--color-primary)) 72%, #0b1020); }
+  .accent-text {
+    color: var(--as, var(--color-primary-soft));
+  }
+  :root[data-theme='light'] .accent-text {
+    color: color-mix(in oklab, var(--a, var(--color-primary)) 50%, #0b1020);
+  }
 }
 
 /* Calidad de animación "baja" o preferencia del sistema: sin animaciones en bucle. */
@@ -128,7 +169,9 @@
   animation-iteration-count: 1 !important;
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.001ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;

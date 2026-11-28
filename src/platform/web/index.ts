@@ -45,6 +45,19 @@ function createWebStorage(): StorageAdapter {
       }
       memory.delete(key)
     },
+    keys: () => {
+      const out = new Set(memory.keys())
+      try {
+        if (ls)
+          for (let i = 0; i < ls.length; i++) {
+            const k = ls.key(i)
+            if (k) out.add(k)
+          }
+      } catch {
+        /* sin acceso */
+      }
+      return [...out]
+    },
   }
 }
 

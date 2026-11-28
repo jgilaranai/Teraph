@@ -29,6 +29,7 @@ import { useSessionStore } from '@/stores/sessionStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useUIStore } from '@/stores/uiStore'
 import { ChatPanel, type ChatPanelHandle } from './ChatPanel'
+import { SafetyBanner } from './SafetyBanner'
 import { useConversationEngine } from './useConversationEngine'
 
 /** Ruta /sala/:id — remonta la sala al cambiar de especialista o conversación. */
@@ -40,16 +41,32 @@ export default function ConversationRoomPage() {
   if (!assistant) return <Navigate to={ROUTES.specialists} replace />
   const c = params.get('c')
   const fresh = (location.state as { fresh?: number } | null)?.fresh ?? 0
-  return <Room key={`${assistant.id}:${c ?? ''}:${fresh}`} assistant={assistant} conversationId={c} initialQuestion={params.get('q')} />
+  return (
+    <Room
+      key={`${assistant.id}:${c ?? ''}:${fresh}`}
+      assistant={assistant}
+      conversationId={c}
+      initialQuestion={params.get('q')}
+    />
+  )
 }
 
-function Room({ assistant: a, conversationId, initialQuestion }: { assistant: AssistantConfig; conversationId: string | null; initialQuestion: string | null }) {
+function Room({
+  assistant: a,
+  conversationId,
+  initialQuestion,
+}: {
+  assistant: AssistantConfig
+  conversationId: string | null
+  initialQuestion: string | null
+}) {
   const navigate = useNavigate()
   const engine = useConversationEngine(a, conversationId)
   const avatarState = useSessionStore((s) => s.avatarState)
   const subtitle = useSessionStore((s) => s.subtitle)
   const mouthOpen = useSessionStore((s) => s.mouthOpen)
   const error = useSessionStore((s) => s.error)
+  const safety = useSessionStore((s) => s.safety)
   const emotion = useSessionStore((s) => s.emotion)
   const emotionIntensity = useSessionStore((s) => s.emotionIntensity)
   const reactionId = useSessionStore((s) => s.reactionId)
@@ -141,13 +158,25 @@ function Room({ assistant: a, conversationId, initialQuestion }: { assistant: As
                 )}
               </AnimatePresence>
             </div>
-            <span className="hidden 2xl:inline-flex"><AIBadge className="bg-black/20" /></span>
+            <span className="hidden 2xl:inline-flex">
+              <AIBadge className="bg-black/20" />
+            </span>
           </div>
           <div className="flex shrink-0 items-center gap-1">
+            <span
+              className="hidden items-center gap-1 rounded-full bg-warning/10 px-2.5 py-1 text-[11px] font-medium text-warning 2xl:inline-flex"
+              title="Todas las respuestas y el micrófono son simulados en esta versión."
+            >
+              Modo demostración
+            </span>
             <StatusPill
               state={avatarState}
               color={a.color}
-              emotionLabel={settings.emotionalExpressions && settings.showEmotionLabel && avatarState !== 'error' ? EMOTION_LABELS[emotion] : ''}
+              emotionLabel={
+                settings.emotionalExpressions && settings.showEmotionLabel && avatarState !== 'error'
+                  ? EMOTION_LABELS[emotion]
+                  : ''
+              }
             />
             {!showPanel && mode !== 'mobile' && (
               <IconButton label="Mostrar conversación" size="sm" onClick={() => setPanelOpen(true)}>
@@ -167,24 +196,31 @@ function Room({ assistant: a, conversationId, initialQuestion }: { assistant: As
             emotionIntensity={emotionIntensity * (settings.emotionStrength === 'subtle' ? 0.75 : 1)}
             reactionId={reactionId}
             quality={settings.reduceMotion ? 'low' : settings.animationQuality}
-            className={cx('aspect-[400/460] max-w-full [mask-image:linear-gradient(to_bottom,black_78%,transparent_100%)]', avatarHeight)}
+            className={cx(
+              'aspect-[400/460] max-w-full [mask-image:linear-gradient(to_bottom,black_78%,transparent_100%)]',
+              avatarHeight,
+            )}
           />
         </div>
 
-        {/* Error */}
-        <AnimatePresence>
-          {error && (
-            <motion.div
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              role="alert"
-              className="absolute top-20 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-xl border border-danger/25 bg-danger/10 px-4 py-2.5 text-sm text-danger backdrop-blur"
-            >
-              <TriangleAlert className="size-4" /> {error}
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {/* Avisos apilados: seguridad (detector de riesgo, independiente de las emociones) y error */}
+        <div className="pointer-events-none absolute inset-x-0 top-20 z-40 flex flex-col items-center gap-2 px-6 [&>*]:pointer-events-auto">
+          <AnimatePresence>
+            {safety && <SafetyBanner key="safety" categories={safety.categories} onDismiss={engine.dismissSafety} />}
+            {error && (
+              <motion.div
+                key="error"
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                role="alert"
+                className="flex items-center gap-2 rounded-xl border border-danger/25 bg-danger/10 px-4 py-2.5 text-sm text-danger backdrop-blur"
+              >
+                <TriangleAlert className="size-4" aria-hidden /> {error}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
 
         {/* Subtítulos */}
         <div className="pointer-events-none absolute inset-x-0 bottom-32 z-20 flex justify-center px-6">
@@ -197,12 +233,16 @@ function Room({ assistant: a, conversationId, initialQuestion }: { assistant: As
                 className="glass max-w-3xl rounded-2xl px-5 py-3 text-center hairline"
               >
                 {avatarState === 'listening' ? (
-                  <p className="text-[15px] text-muted">Escuchando… <span className="text-faint">(micrófono simulado: se usará una pregunta de ejemplo)</span></p>
+                  <p className="text-[15px] text-muted">
+                    Escuchando… <span className="text-faint">(micrófono simulado: se usará una pregunta de ejemplo)</span>
+                  </p>
                 ) : (
                   <>
                     <p className="line-clamp-3 text-[16px] leading-relaxed lg:text-[17px]">{lastSentences(subtitle)}</p>
                     <div className="mt-1.5 flex items-center justify-center gap-2 text-[11px] text-faint">
-                      <span className="accent-text" style={accentVars(a)}>{a.name}</span>
+                      <span className="accent-text" style={accentVars(a)}>
+                        {a.name}
+                      </span>
                       <SimulationBadge />
                     </div>
                   </>
@@ -223,8 +263,15 @@ function Room({ assistant: a, conversationId, initialQuestion }: { assistant: As
               {settings.subtitles ? <Captions className="size-[18px]" /> : <CaptionsOff className="size-[18px]" />}
             </IconButton>
             <div className="flex items-center gap-1 pr-1">
-              <IconButton label={settings.muted ? 'Activar sonido' : 'Silenciar'} onClick={() => settings.set('muted', !settings.muted)}>
-                {settings.muted || settings.volume === 0 ? <VolumeX className="size-[18px]" /> : <Volume2 className="size-[18px]" />}
+              <IconButton
+                label={settings.muted ? 'Activar sonido' : 'Silenciar'}
+                onClick={() => settings.set('muted', !settings.muted)}
+              >
+                {settings.muted || settings.volume === 0 ? (
+                  <VolumeX className="size-[18px]" />
+                ) : (
+                  <Volume2 className="size-[18px]" />
+                )}
               </IconButton>
               <Slider
                 label="Volumen"
@@ -237,7 +284,15 @@ function Room({ assistant: a, conversationId, initialQuestion }: { assistant: As
               />
             </div>
             <motion.div whileTap={{ scale: 0.94 }} className="relative mx-1">
-              {engine.listening && <span className="animate-pulse-ring absolute inset-0 rounded-full" style={{ backgroundColor: a.color }} />}
+              <span
+                className="pointer-events-none absolute -top-2.5 left-1/2 z-10 -translate-x-1/2 rounded-full bg-[#f2c46d] px-1.5 py-px text-[9px] font-bold tracking-wide text-[#0b1020]"
+                aria-hidden
+              >
+                SIMULADO
+              </span>
+              {engine.listening && (
+                <span className="animate-pulse-ring absolute inset-0 rounded-full" style={{ backgroundColor: a.color }} />
+              )}
               <IconButton
                 label={engine.listening ? 'Detener escucha' : 'Hablar (micrófono simulado)'}
                 tone="solid"
@@ -271,7 +326,14 @@ function Room({ assistant: a, conversationId, initialQuestion }: { assistant: As
             transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
             className="h-full"
           >
-            <ChatPanel ref={chatRef} assistant={a} engine={engine} avatarState={avatarState} onNewConversation={newConversation} onClose={() => setPanelOpen(false)} />
+            <ChatPanel
+              ref={chatRef}
+              assistant={a}
+              engine={engine}
+              avatarState={avatarState}
+              onNewConversation={newConversation}
+              onClose={() => setPanelOpen(false)}
+            />
           </motion.div>
         )}
       </AnimatePresence>
@@ -290,13 +352,25 @@ function lastSentences(text: string, max = 220) {
 function StatusPill({ state, color, emotionLabel }: { state: keyof typeof STATE_LABELS; color: string; emotionLabel: string }) {
   const c = state === 'error' ? 'var(--color-danger)' : state === 'idle' ? 'var(--color-success)' : color
   return (
-    <motion.div layout className="glass flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium hairline" aria-live="polite">
+    <motion.div
+      layout
+      className="glass flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-medium hairline"
+      aria-live="polite"
+    >
       <span className="relative flex size-2">
-        {state !== 'idle' && <span className="absolute inset-0 animate-ping rounded-full opacity-70" style={{ backgroundColor: c }} />}
+        {state !== 'idle' && (
+          <span className="absolute inset-0 animate-ping rounded-full opacity-70" style={{ backgroundColor: c }} />
+        )}
         <span className="relative size-2 rounded-full" style={{ backgroundColor: c }} />
       </span>
       <AnimatePresence mode="wait">
-        <motion.span key={state} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.15 }}>
+        <motion.span
+          key={state}
+          initial={{ opacity: 0, y: 4 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -4 }}
+          transition={{ duration: 0.15 }}
+        >
           {STATE_LABELS[state]}
         </motion.span>
       </AnimatePresence>
@@ -319,7 +393,15 @@ function StatusPill({ state, color, emotionLabel }: { state: keyof typeof STATE_
   )
 }
 
-function SpecialistSwitcher({ current, onPick, onClose }: { current: string; onPick: (id: AssistantConfig['id']) => void; onClose: () => void }) {
+function SpecialistSwitcher({
+  current,
+  onPick,
+  onClose,
+}: {
+  current: string
+  onPick: (id: AssistantConfig['id']) => void
+  onClose: () => void
+}) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
@@ -336,15 +418,23 @@ function SpecialistSwitcher({ current, onPick, onClose }: { current: string; onP
         transition={{ duration: 0.16 }}
         className="absolute top-full left-0 z-50 mt-2 w-72 rounded-2xl bg-bg-2 p-1.5 shadow-lift hairline"
       >
-        <p className="px-3 pt-2 pb-1.5 text-[11px] font-semibold tracking-[0.12em] text-faint uppercase">Cambiar de especialista</p>
+        <p className="px-3 pt-2 pb-1.5 text-[11px] font-semibold tracking-[0.12em] text-faint uppercase">
+          Cambiar de especialista
+        </p>
         {ASSISTANTS.map((s) => (
           <button
             key={s.id}
             role="menuitem"
             onClick={() => onPick(s.id)}
-            className={cx('flex w-full cursor-pointer items-center gap-3 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-white/[0.05]', s.id === current && 'bg-white/[0.06]')}
+            className={cx(
+              'flex w-full cursor-pointer items-center gap-3 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-white/[0.05]',
+              s.id === current && 'bg-white/[0.06]',
+            )}
           >
-            <span className="size-9 overflow-hidden rounded-full" style={{ background: `color-mix(in oklab, ${s.color} 22%, var(--color-surface))` }}>
+            <span
+              className="size-9 overflow-hidden rounded-full"
+              style={{ background: `color-mix(in oklab, ${s.color} 22%, var(--color-surface))` }}
+            >
               <AvatarEngine assistant={s} framing="portrait" showStateFx={false} quality="low" className="h-full w-full" />
             </span>
             <span className="min-w-0">
@@ -353,7 +443,11 @@ function SpecialistSwitcher({ current, onPick, onClose }: { current: string; onP
             </span>
           </button>
         ))}
-        <Link to={ROUTES.specialists} onClick={onClose} className="mt-1 block rounded-xl px-3 py-2 text-center text-xs text-muted hover:bg-white/[0.04] hover:text-ink">
+        <Link
+          to={ROUTES.specialists}
+          onClick={onClose}
+          className="mt-1 block rounded-xl px-3 py-2 text-center text-xs text-muted hover:bg-white/[0.04] hover:text-ink"
+        >
           Ver todos los perfiles
         </Link>
       </motion.div>

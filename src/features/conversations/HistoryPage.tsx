@@ -8,6 +8,7 @@ import type { AssistantId } from '@/core/types'
 import { normalize } from '@/services/ai/mockResponses'
 import { relativeTime } from '@/hooks/format'
 import { useConversationStore } from '@/stores/conversationStore'
+import { confirmAction } from '@/stores/confirmStore'
 import { AvatarEngine } from '@/features/avatars/AvatarEngine'
 import { accentVars, Button, cx, EmptyState, IconButton, PageHeader, Tag } from '@/components/ui'
 
@@ -18,7 +19,6 @@ export default function HistoryPage() {
   const restoreDemo = useConversationStore((s) => s.restoreDemo)
   const [query, setQuery] = useState('')
   const [filter, setFilter] = useState<AssistantId | 'all'>('all')
-  const [confirmId, setConfirmId] = useState<string | null>(null)
 
   const results = useMemo(() => {
     const q = normalize(query.trim())
@@ -39,7 +39,7 @@ export default function HistoryPage() {
       <PageHeader
         eyebrow="Conversaciones"
         title="Historial"
-        description="Retoma cualquier conversación anterior. Las conversaciones marcadas como demo son datos ficticios."
+        description="Retoma cualquier conversación anterior. «demo» = datos ficticios · «temporal» = no se guarda y desaparece al recargar."
         actions={
           <Button variant="ghost" size="sm" icon={<RotateCcw className="size-3.5" />} onClick={restoreDemo}>
             Restaurar demo
@@ -62,7 +62,13 @@ export default function HistoryPage() {
         <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Filtrar por especialista">
           <FilterChip active={filter === 'all'} onClick={() => setFilter('all')} label={`Todos · ${conversations.length}`} />
           {ASSISTANTS.map((a) => (
-            <FilterChip key={a.id} active={filter === a.id} onClick={() => setFilter(a.id)} label={`${a.name} · ${counts[a.id] ?? 0}`} color={a.color} />
+            <FilterChip
+              key={a.id}
+              active={filter === a.id}
+              onClick={() => setFilter(a.id)}
+              label={`${a.name} · ${counts[a.id] ?? 0}`}
+              color={a.color}
+            />
           ))}
         </div>
       </div>
@@ -94,42 +100,53 @@ export default function HistoryPage() {
                   className="group overflow-hidden rounded-2xl bg-bg-2 hairline transition-colors hover:bg-surface/60"
                 >
                   <div className="flex items-center gap-4 p-4">
-                    <button onClick={() => navigate(ROUTES.room(c.assistantId, c.id))} className="flex min-w-0 flex-1 cursor-pointer items-center gap-4 text-left" aria-label={`Abrir ${c.title}`}>
-                      <span className="size-11 shrink-0 overflow-hidden rounded-full" style={{ background: `color-mix(in oklab, ${a.color} 22%, var(--color-surface))` }}>
-                        <AvatarEngine assistant={a} framing="portrait" showStateFx={false} quality="low" className="h-full w-full" />
+                    <button
+                      onClick={() => navigate(ROUTES.room(c.assistantId, c.id))}
+                      className="flex min-w-0 flex-1 cursor-pointer items-center gap-4 text-left"
+                    >
+                      <span
+                        className="size-11 shrink-0 overflow-hidden rounded-full"
+                        style={{ background: `color-mix(in oklab, ${a.color} 22%, var(--color-surface))` }}
+                      >
+                        <AvatarEngine
+                          assistant={a}
+                          framing="portrait"
+                          showStateFx={false}
+                          quality="low"
+                          className="h-full w-full"
+                        />
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-2">
                           <span className="truncate text-[15px] font-medium">{c.title}</span>
-                          {c.demo && <Tag>demo</Tag>}
+                          {c.origin === 'demo' && <Tag>demo</Tag>}
+                          {c.persistence === 'temporary' && <Tag color="#F2C46D">temporal · no se guarda</Tag>}
                         </span>
                         <span className="mt-0.5 block truncate text-[13px] text-muted">{preview}</span>
                         <span className="mt-1 block text-xs text-faint">
-                          <span className="accent-text" style={accentVars(a)}>{a.name}</span> · {c.messages.length} mensajes · {relativeTime(c.updatedAt)}
+                          <span className="accent-text" style={accentVars(a)}>
+                            {a.name}
+                          </span>{' '}
+                          · {c.messages.length} mensajes · {relativeTime(c.updatedAt)}
                         </span>
                       </span>
                     </button>
-                    {confirmId === c.id ? (
-                      <div className="flex items-center gap-1.5">
-                        <Button size="sm" variant="ghost" onClick={() => setConfirmId(null)}>
-                          Cancelar
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="danger"
-                          onClick={() => {
-                            remove(c.id)
-                            setConfirmId(null)
-                          }}
-                        >
-                          Eliminar
-                        </Button>
-                      </div>
-                    ) : (
-                      <IconButton label="Eliminar conversación" size="sm" onClick={() => setConfirmId(c.id)} className="opacity-60 group-hover:opacity-100">
-                        <Trash2 className="size-4" />
-                      </IconButton>
-                    )}
+                    <IconButton
+                      label={`Eliminar conversación: ${c.title}`}
+                      size="sm"
+                      onClick={async () => {
+                        const ok = await confirmAction({
+                          title: 'Eliminar conversación',
+                          description: `«${c.title}» se eliminará de este dispositivo. Esta acción no se puede deshacer.`,
+                          confirmLabel: 'Eliminar',
+                          tone: 'danger',
+                        })
+                        if (ok) remove(c.id)
+                      }}
+                      className="opacity-70 group-hover:opacity-100 focus-visible:opacity-100"
+                    >
+                      <Trash2 className="size-4" />
+                    </IconButton>
                   </div>
                 </motion.li>
               )
@@ -147,7 +164,10 @@ function FilterChip({ active, onClick, label, color }: { active: boolean; onClic
       role="tab"
       aria-selected={active}
       onClick={onClick}
-      className={cx('cursor-pointer rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors', active ? 'bg-surface text-ink hairline' : 'text-muted hover:text-ink')}
+      className={cx(
+        'cursor-pointer rounded-full px-3 py-1.5 text-[13px] font-medium transition-colors',
+        active ? 'bg-surface text-ink hairline' : 'text-muted hover:text-ink',
+      )}
     >
       {color && <span className="mr-1.5 inline-block size-1.5 rounded-full align-middle" style={{ backgroundColor: color }} />}
       {label}
