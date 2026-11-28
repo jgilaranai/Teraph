@@ -38,8 +38,8 @@
 |---|---|---|---|
 | Estado del repositorio | Sí: Git inicializado y **sin commits** | Revisado | — |
 | Secretos y datos personales | Revisado | Búsqueda de claves, tokens, contraseñas, `.env` y emails: **ninguno**. Las rutas con el nombre de usuario se anonimizan en los informes | ✅ |
-| Commit de respaldo v0.1.1 | — | **Falta la identidad de Git del usuario** y, como pide la auditoría, no se ha inventado. El árbol exacto de 0.1.1 se guardó al inicio con `git write-tree` (`92a447f1…`), así que el commit de respaldo **reflejará 0.1.1 exactamente**, aunque se cree después | ⏳ Pendiente de los datos del usuario |
-| Etiqueta `v0.1.1` y rama `dev/0.1.2` | — | Se crean en cuanto haya identidad (ver «Pasos finales») | ⏳ |
+| Commit de respaldo v0.1.1 | — | Faltaba la identidad de Git y no se inventó: se pidió al usuario, que la facilitó (configuración **local** del repositorio). El árbol exacto de 0.1.1 se había guardado al inicio con `git write-tree` (`92a447f1…`); el commit `47abed2` se creó con `git commit-tree` sobre ese árbol, así que **refleja 0.1.1 exactamente** (verificado: `v0.1.1^{tree}` = `92a447f1…`) | ✅ |
+| Etiqueta `v0.1.1` y rama `dev/0.1.2` | — | `main` → `v0.1.1` (`47abed2`); rama `dev/0.1.2` con los cambios de esta fase → etiqueta `v0.1.2` | ✅ |
 | Finales de línea | Sí (avisos LF/CRLF) | `.gitattributes` con `eol=lf` | ✅ |
 
 ## 2. Privacidad y almacenamiento
@@ -192,7 +192,7 @@ Reparto real de los 102 tests: `emotionAdvanced` 46 · `emotion` 14 · `privacy`
 
 ## Limitaciones pendientes (honestas)
 
-1. **Commit, etiqueta y rama:** pendientes de la identidad de Git del usuario (punto 1).
+1. **Repositorio solo local:** no hay remoto (GitHub u otro) ni CI. Publicarlo requiere la decisión del usuario.
 2. **IA simulada:** las respuestas siguen siendo predefinidas y el micrófono no captura audio.
 3. **Detector de riesgo por reglas, solo en español y de cliente.** Es conservador, pero puede no detectar formulaciones indirectas. El contrato exige un clasificador en el servidor en la fase 03.
 4. **El analizador emocional sigue siendo léxico:** sin ironía ni contexto largo; la confianza baja con mensajes mezclados.
@@ -203,12 +203,14 @@ Reparto real de los 102 tests: `emotionAdvanced` 46 · `emotion` 14 · `privacy`
 9. **E2** (voz no sincronizada con el lip-sync), **E6** (notificaciones sin uso) y **E7** (`ErrorBoundary` con `location.assign`) siguen abiertos; son de impacto bajo.
 10. En el tema claro, los escenarios de los avatares siguen siendo oscuros (decisión estética, sin problema de contraste del texto).
 
-## Pasos finales (requieren al usuario)
+## Control de versiones (estado final)
 
-En cuanto el usuario facilite su nombre y email de Git (configuración **local** del repositorio):
+```
+* (dev/0.1.2, tag: v0.1.2)  TERAPH 0.1.2: estabilización tras la auditoría JARVIS
+* (main, tag: v0.1.1)       TERAPH Desktop 0.1.1 — respaldo previo a la auditoría JARVIS
+```
 
-1. `git commit-tree 92a447f…` → commit de respaldo con el contenido **exacto** de 0.1.1, en la rama `main`.
-2. `git tag v0.1.1` sobre ese commit.
-3. Rama `dev/0.1.2` desde `v0.1.1` y commit con los cambios de esta fase (etiqueta `v0.1.2`).
+- `git diff v0.1.1 v0.1.2` muestra exactamente los cambios de esta fase.
+- `main` sigue en 0.1.1 hasta que se apruebe la fusión de `dev/0.1.2`.
 
 **No se avanza a TERAPH 0.2 sin autorización.**
