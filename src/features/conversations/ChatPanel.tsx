@@ -163,6 +163,16 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
         </div>
       </header>
 
+      {engine.isDemo && (
+        <p
+          role="note"
+          className="mx-4 mt-3 rounded-xl border border-warning/20 bg-warning/[0.06] px-3 py-2 text-xs leading-relaxed text-ink/85"
+        >
+          <strong className="font-semibold text-warning">Conversación de demostración</strong> (ficticia, solo lectura). Si
+          escribes, se iniciará una conversación nueva tuya; esta no se modifica.
+        </p>
+      )}
+
       {/* Mensajes */}
       <div ref={listRef} className="min-h-0 flex-1 overflow-y-auto px-4 py-5" aria-live="polite" aria-relevant="additions">
         <div className="flex flex-col gap-4">

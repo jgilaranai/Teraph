@@ -173,8 +173,17 @@ export default function SettingsPage() {
           </div>
         </Section>
 
-        <Section icon={<Gauge />} title="Calidad de animaciones">
-          <Field label="Calidad" hint="Reduce la calidad en equipos más modestos.">
+        <Section icon={<Gauge />} title="Avatares y animaciones">
+          <Field
+            label="Avatar 3D (prototipo)"
+            hint="Muestra a Sofía en 3D en la sala (modelo provisional). Se renderiza en tu dispositivo; si no hay WebGL, se usa el avatar 2D."
+          >
+            <Switch label="Avatar 3D" checked={s.avatar3D} onChange={(v) => s.set('avatar3D', v)} />
+          </Field>
+          <Field
+            label="Calidad"
+            hint="Reduce la calidad en equipos más modestos. En 3D, baja sola si el rendimiento es insuficiente."
+          >
             <Segmented
               label="Calidad de animaciones"
               value={s.animationQuality}

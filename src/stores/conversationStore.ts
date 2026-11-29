@@ -33,15 +33,27 @@ function titleFrom(text: string): string {
   return clean.length > 48 ? `${clean.slice(0, 46).trimEnd()}…` : clean
 }
 
-/** Qué conversaciones pueden escribirse en disco. Es la ÚNICA puerta de salida a almacenamiento. */
+/** Mensaje ficticio incluido en los datos de demostración (ids `demo_*`, ver config/demoData.ts). */
+export const isDemoMessage = (m: Message) => m.id.startsWith('demo_')
+
+const isDemoConversation = (conversations: Conversation[], id: string) =>
+  conversations.some((c) => c.id === id && c.origin === 'demo')
+
+/**
+ * Qué conversaciones pueden escribirse en disco. Es la ÚNICA puerta de salida a almacenamiento.
+ * Defensa en profundidad: una conversación demo solo puede salir con sus mensajes ficticios
+ * originales; cualquier mensaje real que hubiera llegado a ella se descarta aquí.
+ */
 export function persistableConversations(conversations: Conversation[], saveHistory: boolean): Conversation[] {
-  return conversations.filter((c) => {
-    if (c.persistence !== 'persistent') return false
-    if (c.origin === 'demo') return true
-    if (!saveHistory) return false
-    if (ASSISTANT_MAP[c.assistantId]?.sensitiveDomain && !PRIVACY_POLICY.persistSensitiveConversations) return false
-    return true
-  })
+  return conversations
+    .filter((c) => {
+      if (c.persistence !== 'persistent') return false
+      if (c.origin === 'demo') return true
+      if (!saveHistory) return false
+      if (ASSISTANT_MAP[c.assistantId]?.sensitiveDomain && !PRIVACY_POLICY.persistSensitiveConversations) return false
+      return true
+    })
+    .map((c) => (c.origin === 'demo' ? { ...c, messages: c.messages.filter(isDemoMessage) } : c))
 }
 
 const sortByDate = (list: Conversation[]) => [...list].sort((a, b) => b.updatedAt - a.updatedAt)
@@ -66,27 +78,38 @@ export const useConversationStore = create<ConversationState>()(
         set((s) => ({ conversations: [conv, ...s.conversations] }))
         return id
       },
+      // Las conversaciones demo son inmutables: nunca reciben mensajes reales.
       addMessage: (conversationId, message) =>
-        set((s) => ({
-          conversations: s.conversations.map((c) => {
-            if (c.id !== conversationId) return c
-            const isFirstUser = message.role === 'user' && !c.messages.some((m) => m.role === 'user')
-            return {
-              ...c,
-              title: isFirstUser ? titleFrom(message.content) : c.title,
-              messages: [...c.messages, message],
-              updatedAt: Date.now(),
-            }
-          }),
-        })),
+        set((s) => {
+          if (isDemoConversation(s.conversations, conversationId)) {
+            console.warn('[TERAPH] Bloqueado: no se pueden añadir mensajes a una conversación de demostración.')
+            return s
+          }
+          return {
+            conversations: s.conversations.map((c) => {
+              if (c.id !== conversationId) return c
+              const isFirstUser = message.role === 'user' && !c.messages.some((m) => m.role === 'user')
+              return {
+                ...c,
+                title: isFirstUser ? titleFrom(message.content) : c.title,
+                messages: [...c.messages, message],
+                updatedAt: Date.now(),
+              }
+            }),
+          }
+        }),
       updateMessage: (conversationId, messageId, patch) =>
-        set((s) => ({
-          conversations: s.conversations.map((c) =>
-            c.id !== conversationId
-              ? c
-              : { ...c, messages: c.messages.map((m) => (m.id === messageId ? { ...m, ...patch } : m)) },
-          ),
-        })),
+        set((s) =>
+          isDemoConversation(s.conversations, conversationId)
+            ? s
+            : {
+                conversations: s.conversations.map((c) =>
+                  c.id !== conversationId
+                    ? c
+                    : { ...c, messages: c.messages.map((m) => (m.id === messageId ? { ...m, ...patch } : m)) },
+                ),
+              },
+        ),
       remove: (conversationId) => set((s) => ({ conversations: s.conversations.filter((c) => c.id !== conversationId) })),
       removeUserConversations: () => set((s) => ({ conversations: s.conversations.filter((c) => c.origin === 'demo') })),
       removeDemo: () => set((s) => ({ conversations: s.conversations.filter((c) => c.origin !== 'demo') })),

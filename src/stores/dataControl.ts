@@ -1,4 +1,6 @@
 import { removeAllPersistedData } from '@/services/storage'
+import { cancelAllActivity } from '@/services/activity'
+import { audioService } from '@/services/audio'
 import { useConversationStore } from './conversationStore'
 import { useMemoryStore } from './memoryStore'
 import { useSettingsStore } from './settingsStore'
@@ -42,6 +44,9 @@ export function deleteUserHistory() {
  * aplicación a su estado inicial (con datos de demostración ficticios).
  */
 export function wipeAllData(): number {
+  // 1) Detener cualquier respuesta, escucha o audio en curso para que nada reescriba datos.
+  cancelAllActivity()
+  audioService.stopSpeaking()
   useSessionStore.getState().reset()
   useConversationStore.getState().resetToInitial()
   useMemoryStore.getState().resetToInitial()

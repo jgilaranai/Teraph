@@ -1,5 +1,7 @@
 import type { AssistantConfig, AssistantId } from '@/core/types'
 import { EMERGENCY_NUMBER } from '@/core/constants'
+import { REQUIRED_MORPH_TARGETS } from '@/features/avatars/rig/blendshapes'
+import { REQUIRED_CLIPS } from '@/features/avatars/three/animationPlan'
 
 /**
  * Configuración centralizada de los especialistas de TERAPH.
@@ -35,6 +37,13 @@ export const ASSISTANTS: AssistantConfig[] = [
       outfitAccent: '#A99BFF',
       outfitStyle: 'cardigan',
       accessory: 'pendant',
+      // Modelo 3D PROVISIONAL (procedural). Ver AVATAR_ASSET_REPORT.md.
+      model: {
+        url: `${import.meta.env.BASE_URL}models/sofia.glb`,
+        morphTargets: [...REQUIRED_MORPH_TARGETS],
+        animations: [...REQUIRED_CLIPS],
+        status: 'placeholder',
+      },
     },
     environment: { name: 'Sala de calma', base: '#2A2140', motif: 'warm-room' },
     welcomeMessage:

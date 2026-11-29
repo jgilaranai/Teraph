@@ -18,6 +18,8 @@ export interface SettingsState {
   fontScale: number
   highContrast: boolean
   subtitles: boolean
+  /** Avatar 3D en la sala cuando el especialista tiene modelo (hoy: Sofía, prototipo). */
+  avatar3D: boolean
   // Expresiones emocionales del avatar
   emotionalExpressions: boolean
   emotionStrength: 'subtle' | 'normal'
@@ -43,6 +45,7 @@ export const DEFAULT_SETTINGS: SettingsValues = {
   fontScale: 1,
   highContrast: false,
   subtitles: true,
+  avatar3D: true,
   emotionalExpressions: true,
   emotionStrength: 'subtle',
   showEmotionLabel: true,

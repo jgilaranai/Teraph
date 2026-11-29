@@ -148,14 +148,56 @@ interface AIProvider {
 `AvatarEngine` es la fachada que usa toda la UI:
 
 ```tsx
-<AvatarEngine assistant={a} state="speaking" mouthOpen={0.6} quality="high" renderer="svg" />
+<AvatarEngine assistant={a} state="speaking" mouthOpen={0.6} quality="high" renderer="three" speech={subtitle} />
 ```
 
-- **Renderizadores intercambiables** (`RENDERERS`): hoy `svg`. El futuro `three` será un componente React Three Fiber, cargado de forma diferida, que reciba las mismas `AvatarRendererProps` y cargue `avatar.model.url` (GLB/GLTF).
+- **Renderizadores:** `svg` (siempre disponible) y `three` (0.2.0). `canUseThree()` decide: 3D solo si se pide, no es una miniatura, el especialista tiene `avatar.model`, hay WebGL y no ha fallado antes. Si no, SVG.
 - **Capacidades declaradas** (`AvatarCapabilities`): el SVG implementa respiración, parpadeo, movimiento de cabeza y cuerpo, expresiones, lip-sync básico y animaciones de escucha, pensamiento y conversación. Los gestos quedan para el 3D.
 - **Estados:** `idle | listening | thinking | speaking | error`. Cada uno tiene su expresión (cejas, mirada, sonrisa, inclinación) y su efecto (halo, anillos pulsantes, anillo giratorio, ondas de audio o halo rosado).
 - **Lip-sync:** el motor calcula `mouthOpen` (0 a 1) según las vocales de cada palabra. Con audio real se sustituirá por visemas o por la amplitud del audio, sin tocar la UI.
 - Todo se renderiza en el dispositivo, sin servidores de renderizado.
+
+## Motor 3D (0.2.0)
+
+```
+AvatarEngine ──lazy()──► ThreeAvatar (chunk diferido: three + R3F, ~260 KB gzip)
+  │  SVG visible mientras carga ─┐                    │
+  │  y como fallback ◄───────────┴── ThreeErrorBoundary / sin WebGL / contexto perdido
+  ▼
+ <Canvas alpha, dpr por calidad, frameloop 'never' con la pestaña oculta>
+   Lights (3 preajustes) · CameraRig (busto / primer plano) · DepthBokeh
+   AvatarModel ── useLoader(GLTFLoader) → SkeletonUtils.clone
+      por fotograma (useFrame):
+        1. AnimationMixer: idle_breathe (base) + capa ADITIVA por estado (animationPlan)
+        2. resolveExpression → expressionToBlendshapes  (rig/, expression.ts)
+        3. BlinkController · VisemeScheduler(textToVisemes)
+        4. dampValue por canal (boca 50 ms · expresión 220 ms) → morphTargetInfluences
+        5. Mirada: huesos LeftEye/RightEye + SaccadeController
+        6. Cabeza: capa aditiva amortiguada sobre la pose del mixer
+        7. FpsMeter + FpsGovernor (bajada automática de calidad)
+        8. Telemetría ~4 Hz → avatarDebugStore (Lab y ?avatarDebug=1)
+      al desmontar: disposeObject3D + useLoader.clear (R3F libera el contexto)
+```
+
+- **Lógica pura testeable** (`features/avatars/three/`): `expressionDamping`, `blink`, `visemeScheduler`, `animationPlan`, `quality` (perfiles, `motionProfile`, `FpsGovernor`), `gaze`, `resources` (`detectWebGL`, `disposeObject3D`).
+- **Calidades:**
+
+  | Calidad | DPR máx. | Antialias | Profundidad | Movimiento |
+  |---|---|---|---|---|
+  | High | 2 | sí | sí | completo |
+  | Medium | 1,5 | sí | sí | sin balanceo |
+  | Low / movimiento reducido | 1 | no | no | solo parpadeo y labios |
+
+- **Una sola escena 3D a la vez:** las miniaturas, tarjetas y el menú siempre usan SVG.
+- **Modelos:** `public/models/<id>.glb`. Hoy solo Sofía, y **provisional** (`AVATAR_ASSET_REPORT.md`). Para sustituirlo basta un archivo con los nombres exactos de `REQUIRED_MORPH_TARGETS` y `REQUIRED_CLIPS` (lo validan los tests).
+- **Avatar Lab** (`features/avatar-lab`), solo con `import.meta.env.DEV`: no llega a producción.
+
+## Privacidad de las demos (0.2.0)
+
+- `origin: 'demo'` es inmutable: el store ignora `addMessage` y `updateMessage` sobre ellas.
+- El motor nunca continúa una demo: crea una conversación de usuario con `decidePersistence()`.
+- `persistableConversations()` solo deja salir de una demo sus mensajes `demo_*` originales.
+- `services/activity`: las salas registran su cancelación y `wipeAllData()` las detiene todas antes de borrar.
 
 ## Sistema emocional
 
@@ -212,9 +254,10 @@ Empaquetado previsto: PWA primero y después Capacitor (iOS/Android) sobre el mi
 | Tipos | `tsc` 7 (estricto, `noUncheckedIndexedAccess`) | Todo `src` |
 | Lint | ESLint 10 + `typescript-eslint` + `react-hooks` (`--max-warnings=0`) | `src`, `e2e` y configuraciones |
 | Formato | Prettier | Todo el código |
-| Unitarios y componentes | Vitest 5 + Testing Library + jsdom | 7 archivos y 102 tests |
-| E2E | Playwright (Chrome local, `channel: 'chrome'`) | Flujos, privacidad con recarga, teclado y reducir movimiento |
-| Accesibilidad | `@axe-core/playwright` (WCAG 2.1 A/AA) | 8 pantallas × tema oscuro y claro |
+| Unitarios y componentes | Vitest 5 + Testing Library + jsdom | 11 archivos y 139 tests (0.2.0) |
+| E2E | Playwright (Chrome local, `channel: 'chrome'`) | Flujos, privacidad con recarga, teclado, reducir movimiento, 3D (WebGL), fallback y Lab: 24 pruebas |
+| Accesibilidad | `@axe-core/playwright` (WCAG 2.1 A/AA) | 10 pantallas (incluidos el Lab y la sala 3D) × tema oscuro y claro |
+| Tipos de los tests | `tsconfig.test.json` | Los tipos de Node solo existen en `src/tests` |
 
 **ESLint aislado en `tools/lint/`:** `typescript-eslint` aún no admite TypeScript 7 (la versión nativa no expone la API JS). Por eso ESLint tiene su propio `node_modules` con TypeScript 6, **solo para analizar** el código; la comprobación de tipos la sigue haciendo `tsc` 7. Se instala con `npm run lint:setup` y se unificará cuando haya compatibilidad.
 

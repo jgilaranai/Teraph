@@ -24,19 +24,27 @@ Cada fase empieza solo con autorización expresa, sobre todo si implica servicio
 - Especificación del avatar 3D de Sofía y contrato del backend de IA (solo documentos).
 - Coste: 0 €.
 
-**Siguiente paso: TERAPH 0.2, solo con autorización.**
+## ✅ 0.2.0 — Motor de avatares 3D y prototipo de Sofía (auditoría 0.1.2: 87/100)
 
-## Fase 02 — Avatares 3D (coste previsto: 0 €)
+- Privacidad: las conversaciones de demostración son inmutables; el borrado total cancela la actividad en curso.
+- `ThreeAvatar` (Three.js + React Three Fiber) integrado en `AvatarEngine`, con carga diferida y fallback SVG.
+- Sofía 3D con un **modelo provisional procedural** (validación del motor, no diseño final).
+- Avatar Lab (solo desarrollo), modo de depuración, calidades, gestión de recursos y movimiento reducido.
+- 139 tests unitarios y 44 E2E. Coste: 0 €.
 
-- Base técnica lista: [AVATAR_SPECIFICATION.md](AVATAR_SPECIFICATION.md), `expression.ts` y `rig/blendshapes.ts` (con tests).
-- Primer personaje: **Sofía**.
-- Instalar Three.js y React Three Fiber.
-- `ThreeAvatar` con modelos GLB/GLTF estilizados: esqueleto y morph targets para expresiones y visemas.
-- Respiración, parpadeo, gestos y animaciones de escucha, pensamiento y conversación.
-- Carga diferida del motor 3D y bajada automática a SVG en equipos modestos.
-- Decisión pendiente: origen de los modelos (creación propia o recursos con licencia).
+**Siguiente paso: decidir con el usuario, solo con autorización.**
+
+## Fase 02b — Personaje definitivo de Sofía (requiere intervención humana)
+
+- Artista 3D con Blender (gratuito): concept, escultura, retopología, texturas, rig y los 41 shape keys y 8 acciones con los nombres exactos. Ver [AVATAR_ASSET_REPORT.md](AVATAR_ASSET_REPORT.md) §6.
+- LOD1 y LOD2, texturas KTX2 y validación con glTF Validator.
+- Medición de FPS en hardware real (portátil de referencia y móvil de gama media).
+- Sustitución: un archivo (`public/models/sofia.glb`) y `status: 'final'`. **El motor no cambia.**
+- Después, los otros cinco especialistas con el mismo pipeline.
 
 ## Fase 03 — IA real (requiere autorización y presupuesto)
+
+> No conectada todavía.
 
 - Contrato ya documentado: [docs/BACKEND_CONTRACT.md](docs/BACKEND_CONTRACT.md).
 - Backend propio (Supabase Edge Functions) que custodie la clave de OpenAI.

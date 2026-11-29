@@ -18,7 +18,13 @@ export interface AvatarAppearance {
   outfitStyle: OutfitStyle
   accessory: Accessory
   /** Futuro: ruta a un modelo GLB/GLTF con esqueleto y morph targets. */
-  model?: { url: string; morphTargets?: string[]; animations?: string[] }
+  model?: {
+    url: string
+    morphTargets?: string[]
+    animations?: string[]
+    /** placeholder = modelo provisional para validar el motor; final = diseño artístico aprobado. */
+    status: 'placeholder' | 'final'
+  }
 }
 
 export interface AssistantEnvironment {

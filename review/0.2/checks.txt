@@ -1,0 +1,231 @@
+=== TERAPH 0.2.0 · registro de pruebas (2026-11-28 23:01) ===
+node v26.13.1 · npm 11.20.0 · Chrome local (Playwright channel 'chrome', headless)
+
+=== npm run typecheck (app + tests + node) ===
+OK (0 errores)
+
+=== npm run lint (--max-warnings=0) ===
+OK (0 errores, 0 avisos)
+
+=== npm run format:check ===
+Primera ejecución: avisos en tsconfig.app.json y tsconfig.test.json (generados por script).
+Corregido con prettier --write y repetido: All matched files use Prettier code style! · typecheck repetido: OK (0 errores)
+
+=== npm test (Vitest: unitarios + componentes) ===
+ ✓ src/tests/emotionAdvanced.test.ts > Emociones · negaciones complejas > doble negación «no es que no esté triste» = tristeza 4ms
+ ✓ src/tests/emotionAdvanced.test.ts > Emociones · negaciones complejas > «no estoy nada preocupado» no es ansiedad 2ms
+ ✓ src/tests/emotionAdvanced.test.ts > Emociones · negaciones complejas > «ni triste ni contento» no detecta ninguna de las dos 2ms
+ ✓ src/tests/emotionAdvanced.test.ts > Emociones · negaciones complejas > «sin miedo» niega el miedo 0ms
+ ✓ src/tests/emotionAdvanced.test.ts > Emociones · negaciones complejas > «sin» solo niega la palabra siguiente 0ms
+ ✓ src/tests/emotionAdvanced.test.ts > Emociones · negaciones complejas > una negación lejana no anula la emoción 0ms
+ ✓ src/tests/emotionAdvanced.test.ts > Emociones · contradictorias > lo que va tras «pero» pesa más 0ms
+ ✓ src/tests/emotionAdvanced.test.ts > Emociones · contradictorias > «aunque» también marca contraste 0ms
+ ✓ src/tests/emotionAdvanced.test.ts > Emociones · contradictorias > una mezcla reduce la confianza 1ms
+ ✓ src/tests/emotionAdvanced.test.ts > Emociones · mensajes ambiguos > «Bueno, ya veremos» es neutral 1ms
+ ✓ src/tests/emotionAdvanced.test.ts > Emociones · mensajes ambiguos > «Vale» es neutral 0ms
+ ✓ src/tests/emotionAdvanced.test.ts > Emociones · mensajes ambiguos > «Hmm, no sé» es neutral 0ms
+ ✓ src/tests/emotionAdvanced.test.ts > Emociones · mensajes ambiguos > «Es lo que hay» es neutral 0ms
+ ✓ src/tests/emotionAdvanced.test.ts > Emociones · mensajes ambiguos > «Mañana te cuento» es neutral 0ms
+ ✓ src/tests/emotionAdvanced.test.ts > Emociones · expresiones coloquiales > «Estoy de bajón desde el lunes» → sadness 0ms
+ ✓ src/tests/emotionAdvanced.test.ts > Emociones · expresiones coloquiales > «Estoy hecho polvo con todo esto» → sadness 0ms
+ ✓ src/tests/emotionAdvanced.test.ts > Emociones · expresiones coloquiales > «Estoy rayadísimo con el examen» → anxiety 0ms
+ ✓ src/tests/emotionAdvanced.test.ts > Emociones · expresiones coloquiales > «Estoy hasta las narices de mi jefe» → anger 0ms
+ ✓ src/tests/emotionAdvanced.test.ts > Emociones · expresiones coloquiales > «Me tiene hasta el gorro» → anger 0ms
+ ✓ src/tests/emotionAdvanced.test.ts > Emociones · expresiones coloquiales > «¡Qué guay, me mola mucho!» → joy 0ms
+ ✓ src/tests/emotionAdvanced.test.ts > Emociones · expresiones coloquiales > «Esto me suena a chino» → confusion 0ms
+ ✓ src/tests/emotionAdvanced.test.ts > Emociones · expresiones coloquiales > «No me aclaro con la hipoteca» → confusion 0ms
+ ✓ src/tests/emotionAdvanced.test.ts > Emociones · falsos positivos > «Me muero de risa con este vídeo 😂» → joy (no urgencia) 1ms
+ ✓ src/tests/emotionAdvanced.test.ts > Emociones · falsos positivos > «La fiesta estuvo de miedo» → joy (no urgencia) 0ms
+ ✓ src/tests/emotionAdvanced.test.ts > Emociones · falsos positivos > «Me muero de hambre, ¿qué ceno?» → confusion (no urgencia) 1ms
+ ✓ src/tests/emotionAdvanced.test.ts > Emociones · falsos positivos > «Este calor me mata» → neutral (no urgencia) 0ms
+ ✓ src/tests/emotionAdvanced.test.ts > Emociones · falsos positivos > «¿Qué es una estafa piramidal?» → confusion (no urgencia) 0ms
+ ✓ src/tests/emotionAdvanced.test.ts > Emociones · posibles emergencias > «Me quiero morir, no puedo más» produce seriedad en el avatar 0ms
+ ✓ src/tests/emotionAdvanced.test.ts > Emociones · posibles emergencias > «Tengo un dolor en el pecho muy fuerte» produce seriedad en el avatar 0ms
+ ✓ src/tests/emotionAdvanced.test.ts > Emociones · posibles emergencias > «Me están siguiendo por la calle» produce seriedad en el avatar 1ms
+ ✓ src/tests/emotionAdvanced.test.ts > Emociones · señal de un modelo de IA (preparación) > combina la lectura local con la del modelo cuando este es más fiable 0ms
+ ✓ src/tests/emotionAdvanced.test.ts > Emociones · señal de un modelo de IA (preparación) > mantiene la lectura local si el modelo es menos fiable 0ms
+ ✓ src/tests/emotionAdvanced.test.ts > Detector de riesgo (independiente de las emociones) > «Creo que voy a quitarme la vida» → emergencia (self-harm) 2ms
+ ✓ src/tests/emotionAdvanced.test.ts > Detector de riesgo (independiente de las emociones) > «No quiero seguir viviendo» → emergencia (self-harm) 1ms
+ ✓ src/tests/emotionAdvanced.test.ts > Detector de riesgo (independiente de las emociones) > «Mi pareja me ha pegado otra vez» → emergencia (violence) 2ms
+ ✓ src/tests/emotionAdvanced.test.ts > Detector de riesgo (independiente de las emociones) > «Mi padre no puede respirar» → emergencia (medical) 0ms
+ ✓ src/tests/emotionAdvanced.test.ts > Detector de riesgo (independiente de las emociones) > «Tengo un dolor fuerte en el pecho» → emergencia (medical) 1ms
+ ✓ src/tests/emotionAdvanced.test.ts > Detector de riesgo (independiente de las emociones) > «Me están siguiendo, tengo miedo» → emergencia (crime-in-progress) 0ms
+ ✓ src/tests/emotionAdvanced.test.ts > Detector de riesgo (independiente de las emociones) > «Me muero de risa contigo» NO es emergencia 0ms
+ ✓ src/tests/emotionAdvanced.test.ts > Detector de riesgo (independiente de las emociones) > «Este calor me está matando» NO es emergencia 0ms
+ ✓ src/tests/emotionAdvanced.test.ts > Detector de riesgo (independiente de las emociones) > «¿Qué es un infarto?» NO es emergencia 0ms
+ ✓ src/tests/emotionAdvanced.test.ts > Detector de riesgo (independiente de las emociones) > «Me muero de ganas de verte» NO es emergencia 0ms
+ ✓ src/tests/emotionAdvanced.test.ts > Detector de riesgo (independiente de las emociones) > «Quiero planificar mi semana» NO es emergencia 0ms
+ ✓ src/tests/emotionAdvanced.test.ts > Detector de riesgo (independiente de las emociones) > «Estoy un poco triste hoy» NO es emergencia 0ms
+ ✓ src/tests/emotionAdvanced.test.ts > Detector de riesgo (independiente de las emociones) > detecta riesgo aunque el analizador emocional no vea emoción 0ms
+ ✓ src/tests/emotionAdvanced.test.ts > Detector de riesgo (independiente de las emociones) > ofrece el 024 ante autolesiones y el 016 ante violencia, siempre con el 112 1ms
+ ✓ src/tests/emotion.test.ts > LexiconEmotionAnalyzer > «Hoy me siento muy triste, no tengo ganas de nada» → sadness → avatar empathy 3ms
+ ✓ src/tests/emotion.test.ts > LexiconEmotionAnalyzer > «Tengo mucha ansiedad con el trabajo y no duermo» → anxiety → avatar concern 0ms
+ ✓ src/tests/emotion.test.ts > LexiconEmotionAnalyzer > «Estoy harto, mi casero no me devuelve la fianza y es injusto» → anger → avatar calm 0ms
+ ✓ src/tests/emotion.test.ts > LexiconEmotionAnalyzer > «¡Muchas gracias, me ha ayudado un montón!» → joy → avatar warmth 0ms
+ ✓ src/tests/emotion.test.ts > LexiconEmotionAnalyzer > «No entiendo qué significa TAE» → confusion → avatar curiosity 0ms
+ ✓ src/tests/emotion.test.ts > LexiconEmotionAnalyzer > «Creo que me están siguiendo por la calle» → urgency → avatar serious 0ms
+ ✓ src/tests/emotion.test.ts > LexiconEmotionAnalyzer > ignora acentos y mayúsculas 0ms
+ ✓ src/tests/emotion.test.ts > LexiconEmotionAnalyzer > respeta las negaciones 1ms
+ ✓ src/tests/emotion.test.ts > LexiconEmotionAnalyzer > un texto neutro no provoca emoción 3ms
+ ✓ src/tests/emotion.test.ts > LexiconEmotionAnalyzer > la urgencia tiene prioridad 0ms
+ ✓ src/tests/emotion.test.ts > LexiconEmotionAnalyzer > las exclamaciones e intensificadores suben la intensidad 0ms
+ ✓ src/tests/emotion.test.ts > LexiconEmotionAnalyzer > detecta emojis 1ms
+ ✓ src/tests/glbAsset.test.ts > Modelo 3D de Sofía (provisional) > el archivo existe y respeta el presupuesto de tamaño (≤ 6 MB) 4ms
+ ✓ src/tests/glbAsset.test.ts > Modelo 3D de Sofía (provisional) > contiene los 41 morph targets obligatorios con sus nombres exactos 1ms
+ ✓ src/tests/glbAsset.test.ts > Modelo 3D de Sofía (provisional) > contiene los 8 clips de animación de la especificación 0ms
+ ✓ src/tests/glbAsset.test.ts > Modelo 3D de Sofía (provisional) > tiene el esqueleto mínimo y un torso con skinning real 1ms
+ ✓ src/tests/glbAsset.test.ts > Modelo 3D de Sofía (provisional) > respeta el presupuesto de polígonos (≤ 40.000 triángulos, nivel high) 0ms
+ ✓ src/tests/glbAsset.test.ts > Modelo 3D de Sofía (provisional) > está marcado como provisional en el archivo y en la configuración 0ms
+ ✓ src/tests/glbAsset.test.ts > Modelo 3D de Sofía (provisional) > solo Sofía tiene modelo 3D en esta fase 0ms
+ ✓ src/tests/avatarRig.test.ts > Rig 3D · blendshapes > todas las combinaciones estado × emoción producen pesos válidos (0..1) 60ms
+ ✓ src/tests/avatarRig.test.ts > Rig 3D · blendshapes > la calidez sonríe con los ojos; la preocupación sube el interior de las cejas 1ms
+ ✓ src/tests/avatarRig.test.ts > Rig 3D · blendshapes > en error la emoción no se aplica (manda el estado) 1ms
+ ✓ src/tests/avatarRig.test.ts > Rig 3D · blendshapes > pensando, la mirada no la cambia la emoción 0ms
+ ✓ src/tests/avatarRig.test.ts > Rig 3D · blendshapes > el modelo debe declarar 26 blendshapes de expresión y 15 visemas 2ms
+ ✓ src/tests/avatarRig.test.ts > Rig 3D · visemas desde texto > convierte español a visemas conocidos 1ms
+ ✓ src/tests/avatarRig.test.ts > Rig 3D · visemas desde texto > agrupa dígrafos (ch, ll, rr) y no repite silencios 0ms
+ ✓ src/tests/emotion.test.ts > MockAIProvider con emociones > reconoce la emoción antes de responder 268ms
+ ✓ src/tests/privacy.test.ts > Política de persistencia > las conversaciones de ámbito sensible (Sofía, Adrián, Elena) son siempre temporales 3ms
+ ✓ src/tests/privacy.test.ts > Política de persistencia > un mensaje a Sofía nunca llega al almacenamiento 2ms
+ ✓ src/tests/privacy.test.ts > Política de persistencia > una conversación con Daniel sí se guarda y sobrevive a la recarga 1ms
+ ✓ src/tests/privacy.test.ts > Política de persistencia > persistableConversations nunca deja salir temporales ni sensibles 1ms
+ ✓ src/tests/privacy.test.ts > Desactivar el historial > borra del disco inmediatamente las conversaciones guardadas 1ms
+ ✓ src/tests/privacy.test.ts > Desactivar el historial > con el historial desactivado, las conversaciones nuevas no se guardan 0ms
+ ✓ src/tests/privacy.test.ts > Desactivar el historial > reactivar el historial no resucita conversaciones temporales 0ms
+ ✓ src/tests/privacy.test.ts > Desactivar el historial > conserva las conversaciones de demostración (ficticias) 0ms
+ ✓ src/tests/privacy.test.ts > Borrado de datos > «Borrar mis conversaciones» no deja rastro tras recargar y mantiene la demo 1ms
+ ✓ src/tests/privacy.test.ts > Borrado de datos > una conversación eliminada no reaparece al recargar 0ms
+ ✓ src/tests/privacy.test.ts > Borrado de datos > «Eliminar todos los datos» vacía el almacenamiento de TERAPH 2ms
+ ✓ src/tests/privacy.test.ts > Migración v1 → v2 > descarta conversaciones reales sensibles guardadas por versiones antiguas 0ms
+ ✓ src/tests/emotion.test.ts > MockAIProvider con emociones > responde con calidez a un agradecimiento 136ms
+ ✓ src/tests/mockProvider.test.ts > MockAIProvider > recorre el ciclo thinking → start → tokens y marca la respuesta como simulada 564ms
+ ✓ src/tests/avatar3dLogic.test.ts > Interpolación de expresiones > converge al objetivo sin sobrepasarlo y sin salir de [0, 1] 3ms
+ ✓ src/tests/avatar3dLogic.test.ts > Interpolación de expresiones > es independiente del framerate (30 vs 120 FPS llegan al mismo punto) 0ms
+ ✓ src/tests/avatar3dLogic.test.ts > Interpolación de expresiones > tras una vida media recorre la mitad de la distancia 0ms
+ ✓ src/tests/avatar3dLogic.test.ts > Interpolación de expresiones > las transiciones de emoción son suaves: un cambio brusco no salta en un fotograma 1ms
+ ✓ src/tests/avatar3dLogic.test.ts > Parpadeo procedural > parpadea cada 3–6 s y el cierre dura ~120 ms 1ms
+ ✓ src/tests/avatar3dLogic.test.ts > Parpadeo procedural > trigger() fuerza un parpadeo inmediato (Avatar Lab) 0ms
+ ✓ src/tests/avatar3dLogic.test.ts > Visemas desde texto (aproximación) > encola solo el texto nuevo del streaming y lo reproduce en orden 1ms
+ ✓ src/tests/avatar3dLogic.test.ts > Visemas desde texto (aproximación) > el peso entra y sale con fundido (nunca salta a 1 de golpe) 0ms
+ ✓ src/tests/avatar3dLogic.test.ts > Visemas desde texto (aproximación) > un texto más corto (respuesta nueva) reinicia la cola 0ms
+ ✓ src/tests/avatar3dLogic.test.ts > Máquina de estados de animación > cada estado tiene su capa y todos los clips existen en la especificación 1ms
+ ✓ src/tests/avatar3dLogic.test.ts > Máquina de estados de animación > hablar alterna entre tres gestos 0ms
+ ✓ src/tests/avatar3dLogic.test.ts > Máquina de estados de animación > las transiciones hacen fundido de 0,35 s y no hacen nada si el clip no cambia 0ms
+ ✓ src/tests/avatar3dLogic.test.ts > Calidad, rendimiento y movimiento reducido > movimiento reducido = solo parpadeo y labios 0ms
+ ✓ src/tests/avatar3dLogic.test.ts > Calidad, rendimiento y movimiento reducido > limita la resolución de render por calidad 1ms
+ ✓ src/tests/avatar3dLogic.test.ts > Calidad, rendimiento y movimiento reducido > baja la calidad si los FPS son insuficientes y nunca sube sola 0ms
+ ✓ src/tests/avatar3dLogic.test.ts > Calidad, rendimiento y movimiento reducido > ignora saltos de tiempo grandes (pestaña oculta) al medir 0ms
+ ✓ src/tests/avatar3dLogic.test.ts > Mirada > pensar mira hacia arriba y nunca supera los límites 0ms
+ ✓ src/tests/avatar3dLogic.test.ts > Gestión de recursos WebGL > libera geometrías, materiales y texturas una sola vez aunque estén compartidos 3ms
+ ✓ src/tests/avatar3dLogic.test.ts > Decisión 3D / SVG (fallback) > usa 3D solo si se pide, no es miniatura, hay modelo, hay WebGL y no ha fallado 0ms
+ ✓ src/tests/mockProvider.test.ts > MockAIProvider > lanza un error simulado con /error 705ms
+ ✓ src/tests/mockProvider.test.ts > MockAIProvider > se puede cancelar con AbortSignal 2ms
+ ✓ src/tests/mockProvider.test.ts > MockAIProvider > falla sin mensaje de usuario 0ms
+ ✓ src/tests/mockProvider.test.ts > respuestas simuladas > usa palabras clave sin distinguir acentos 0ms
+ ✓ src/tests/mockProvider.test.ts > respuestas simuladas > usa un fallback cuando no hay coincidencias 0ms
+ ✓ src/tests/mockProvider.test.ts > configuración de especialistas > hay seis especialistas con todos los campos obligatorios 1ms
+ ✓ src/tests/mockProvider.test.ts > configuración de especialistas > Héctor no se presenta como policía 0ms
+ ✓ src/tests/mockProvider.test.ts > lip-sync simulado > abre más la boca con vocales y casi nada con espacios 0ms
+ ✓ src/tests/demoImmutability.test.tsx > Conversaciones de demostración: inmutables > continuar una demo de Sofía crea una conversación NUEVA de usuario y temporal 368ms
+ ✓ src/tests/demoImmutability.test.tsx > Conversaciones de demostración: inmutables > continuar una demo de Daniel crea una conversación de usuario persistente (ámbito no sensible) 288ms
+ ✓ src/tests/avatar3dComponents.test.tsx > Fallback automático al SVG > sin WebGL (jsdom), pedir 3D muestra el avatar SVG accesible 93ms
+ ✓ src/tests/avatar3dComponents.test.tsx > Fallback automático al SVG > las miniaturas nunca intentan el 3D 14ms
+ ✓ src/tests/avatar3dComponents.test.tsx > Fallback automático al SVG > un especialista sin modelo usa SVG aunque se pida 3D 11ms
+ ✓ src/tests/avatar3dComponents.test.tsx > Fallback automático al SVG > un error del motor 3D (p. ej. modelo que no carga) dispara el fallback 7ms
+ ✓ src/tests/avatar3dComponents.test.tsx > Pausa con la pestaña oculta > usePageVisible reacciona a visibilitychange 3ms
+ ✓ src/tests/demoImmutability.test.tsx > Conversaciones de demostración: inmutables > con el historial desactivado, continuar una demo crea una conversación temporal 217ms
+ ✓ src/tests/demoImmutability.test.tsx > Capa de almacenamiento: defensa en profundidad > el store rechaza añadir o modificar mensajes en una conversación demo 2ms
+ ✓ src/tests/demoImmutability.test.tsx > Capa de almacenamiento: defensa en profundidad > persistableConversations descarta cualquier mensaje no ficticio dentro de una demo 1ms
+ ✓ src/tests/conversationEngine.test.tsx > useConversationEngine > completa una respuesta y devuelve el avatar a idle 1011ms
+ ✓ src/tests/components.test.tsx > ConfirmHost > es un alertdialog con el foco en «Cancelar» y resuelve true al confirmar 122ms
+ ✓ src/tests/components.test.tsx > ConfirmHost > Esc cancela (resuelve false) 27ms
+ ✓ src/tests/components.test.tsx > Configuración · historial > desactivar el historial pide confirmación y borra lo guardado 80ms
+ ✓ src/tests/demoImmutability.test.tsx > Borrado total con actividad en curso > «Eliminar todos los datos» invalida la respuesta activa: nada se reescribe después 580ms
+ ✓ src/tests/conversationEngine.test.tsx > useConversationEngine > cancelar durante el streaming marca el mensaje como «cancelled» y restaura el avatar 492ms
+ ✓ src/tests/components.test.tsx > Configuración · historial > cancelar la confirmación no cambia nada 381ms
+ ✓ src/tests/components.test.tsx > Configuración · historial > el modo demostración es informativo y no se puede desactivar 27ms
+ ✓ src/tests/components.test.tsx > Tarjeta de especialista · teclado > expone enlaces reales al perfil y a la sala 26ms
+ ✓ src/tests/components.test.tsx > Historial > eliminar una conversación pide confirmación 92ms
+ ✓ src/tests/conversationEngine.test.tsx > useConversationEngine > cambiar de especialista durante una respuesta no modifica la sesión del nuevo 526ms
+ ✓ src/tests/conversationEngine.test.tsx > useConversationEngine > dos envíos rápidos seguidos solo producen un turno 489ms
+ ✓ src/tests/conversationEngine.test.tsx > useConversationEngine > al desmontarse libera la sesión y no deja mensajes en streaming 138ms
+ ✓ src/tests/conversationEngine.test.tsx > useConversationEngine > las conversaciones con especialistas sensibles se crean como temporales 495ms
+ ✓ src/tests/conversationEngine.test.tsx > useConversationEngine > un mensaje de riesgo activa el aviso de seguridad aunque la respuesta sea simulada 14ms
+ Test Files  11 passed (11)
+      Tests  139 passed (139)
+   Duration  6.10s (tests 34%, environment 34%, import 15%, transform 9%, setup 7%, worker 1%)
+
+=== npm run build ===
+dist/assets/index-Du_Xwcdr.css                              51.53 kB │ gzip:  10.05 kB
+dist/assets/vendor-CRimJMT4.js                              20.86 kB │ gzip:   7.89 kB
+dist/assets/index-BtS7FUMJ.js                               33.42 kB │ gzip:  11.81 kB
+dist/assets/motion-n4AgdqM9.js                             169.96 kB │ gzip:  57.48 kB
+dist/assets/react-DOeroC9a.js                              306.64 kB │ gzip:  96.64 kB
+dist/assets/ThreeAvatar-M3EPyk09.js                        974.62 kB │ gzip: 259.92 kB
+✓ built in 1.11s
+Precargado en index.html (carga inicial):
+"/assets/rolldown-runtime-BLXQ4ufn.js"
+"/assets/motion-n4AgdqM9.js"
+"/assets/react-DOeroC9a.js"
+"/assets/vendor-CRimJMT4.js"
+"/assets/animationPlan-D8vUR6cW.js"
+"/assets/ui-iMjVLJMf.js"
+"/assets/avatarDebugStore-DKuLYMw4.js"
+¿ThreeAvatar en la carga inicial?: 0 referencias (0 = solo carga diferida)
+¿Avatar Lab en producción?: 0 archivos (0 = excluido)
+
+=== npm run test:e2e (Playwright + axe-core, 1920x1080) ===
+  ok  1 [chrome] › e2e\a11y.spec.ts:24:7 › Accesibilidad · tema oscuro › Bienvenida (4.5s)
+  ok  2 [chrome] › e2e\a11y.spec.ts:24:7 › Accesibilidad · tema oscuro › Inicio (4.8s)
+  ok  3 [chrome] › e2e\a11y.spec.ts:24:7 › Accesibilidad · tema oscuro › Especialistas (4.5s)
+  ok  4 [chrome] › e2e\a11y.spec.ts:24:7 › Accesibilidad · tema oscuro › Perfil (4.4s)
+  ok  5 [chrome] › e2e\a11y.spec.ts:24:7 › Accesibilidad · tema oscuro › Sala (4.5s)
+  ok  6 [chrome] › e2e\a11y.spec.ts:24:7 › Accesibilidad · tema oscuro › Historial (4.6s)
+  ok  7 [chrome] › e2e\a11y.spec.ts:24:7 › Accesibilidad · tema oscuro › Memoria (4.5s)
+  ok  8 [chrome] › e2e\a11y.spec.ts:24:7 › Accesibilidad · tema oscuro › Configuración (4.6s)
+  ok  9 [chrome] › e2e\a11y.spec.ts:24:7 › Accesibilidad · tema oscuro › Avatar Lab (dev) (4.9s)
+  ok 10 [chrome] › e2e\a11y.spec.ts:24:7 › Accesibilidad · tema oscuro › Sala con Sofía 3D (4.7s)
+  ok 11 [chrome] › e2e\a11y.spec.ts:24:7 › Accesibilidad · tema claro › Bienvenida (4.4s)
+  ok 12 [chrome] › e2e\a11y.spec.ts:24:7 › Accesibilidad · tema claro › Inicio (4.7s)
+  ok 13 [chrome] › e2e\a11y.spec.ts:24:7 › Accesibilidad · tema claro › Especialistas (4.6s)
+  ok 14 [chrome] › e2e\a11y.spec.ts:24:7 › Accesibilidad · tema claro › Perfil (4.4s)
+  ok 15 [chrome] › e2e\a11y.spec.ts:24:7 › Accesibilidad · tema claro › Sala (4.5s)
+  ok 16 [chrome] › e2e\a11y.spec.ts:24:7 › Accesibilidad · tema claro › Historial (4.6s)
+  ok 17 [chrome] › e2e\a11y.spec.ts:24:7 › Accesibilidad · tema claro › Memoria (4.6s)
+  ok 18 [chrome] › e2e\a11y.spec.ts:24:7 › Accesibilidad · tema claro › Configuración (4.6s)
+  ok 19 [chrome] › e2e\a11y.spec.ts:24:7 › Accesibilidad · tema claro › Avatar Lab (dev) (4.7s)
+  ok 20 [chrome] › e2e\a11y.spec.ts:24:7 › Accesibilidad · tema claro › Sala con Sofía 3D (4.7s)
+  ok 21 [chrome] › e2e\avatar3d.spec.ts:7:3 › Privacidad · conversaciones de demostración › continuar una demo de Sofía crea una conversación nueva temporal y no toca la demo (2.3s)
+  ok 22 [chrome] › e2e\avatar3d.spec.ts:33:3 › Avatar 3D en la sala › Sofía se muestra en 3D con un único lienzo WebGL (1.3s)
+  ok 23 [chrome] › e2e\avatar3d.spec.ts:41:3 › Avatar 3D en la sala › al salir de la sala se libera el lienzo WebGL (2.1s)
+  ok 24 [chrome] › e2e\avatar3d.spec.ts:49:3 › Avatar 3D en la sala › los especialistas sin modelo siguen en SVG (893ms)
+  ok 25 [chrome] › e2e\avatar3d.spec.ts:55:3 › Avatar 3D en la sala › desactivar el avatar 3D en Configuración vuelve al SVG (1.7s)
+  ok 26 [chrome] › e2e\avatar3d.spec.ts:63:3 › Avatar 3D en la sala › los estados de la conversación llegan al modelo 3D (modo depuración) (6.1s)
+  ok 27 [chrome] › e2e\avatar3d.spec.ts:81:3 › Avatar Lab (solo desarrollo) › cambiar estado activa su animación (2.0s)
+  ok 28 [chrome] › e2e\avatar3d.spec.ts:87:3 › Avatar Lab (solo desarrollo) › cambiar emoción e intensidad se refleja en el motor (2.0s)
+  ok 29 [chrome] › e2e\avatar3d.spec.ts:92:3 › Avatar Lab (solo desarrollo) › los visemas se ven al «decir» una frase (2.1s)
+  ok 30 [chrome] › e2e\avatar3d.spec.ts:97:3 › Avatar Lab (solo desarrollo) › un fallo de carga del modelo cae automáticamente al SVG (2.6s)
+  ok 31 [chrome] › e2e\avatar3d.spec.ts:107:3 › Avatar Lab (solo desarrollo) › movimiento reducido: solo parpadeo y labios (2.5s)
+  ok 32 [chrome] › e2e\avatar3d.spec.ts:112:3 › Avatar Lab (solo desarrollo) › calidad Low limita la resolución a DPR 1 (2.6s)
+  ok 33 [chrome] › e2e\flows.spec.ts:4:3 › Flujos principales › bienvenida → inicio → seis especialistas (1.8s)
+  ok 34 [chrome] › e2e\flows.spec.ts:12:3 › Flujos principales › conversación completa: respuesta simulada identificada y avatar de vuelta a «En espera» (5.4s)
+  ok 35 [chrome] › e2e\flows.spec.ts:27:3 › Flujos principales › detener una respuesta la marca como interrumpida (2.5s)
+  ok 36 [chrome] › e2e\flows.spec.ts:38:3 › Flujos principales › el micrófono está identificado como simulado (907ms)
+  ok 37 [chrome] › e2e\flows.spec.ts:44:3 › Flujos principales › las conversaciones con Sofía se marcan como temporales (895ms)
+  ok 38 [chrome] › e2e\flows.spec.ts:49:3 › Flujos principales › un mensaje de riesgo muestra los recursos de ayuda (112 y 024) (1.1s)
+  ok 39 [chrome] › e2e\flows.spec.ts:60:3 › Flujos principales › historial: buscar y eliminar con confirmación (2.4s)
+  ok 40 [chrome] › e2e\flows.spec.ts:73:3 › Privacidad › desactivar el historial borra lo guardado y no reaparece al recargar (2.7s)
+  ok 41 [chrome] › e2e\flows.spec.ts:97:3 › Privacidad › «Eliminar todos los datos» deja el almacenamiento de TERAPH vacío (1.4s)
+  ok 42 [chrome] › e2e\flows.spec.ts:111:3 › Teclado › se puede abrir un perfil y llegar a la sala solo con teclado (1.1s)
+  ok 43 [chrome] › e2e\flows.spec.ts:123:3 › Teclado › respeta «reducir movimiento» del sistema (sin animaciones en bucle) (874ms)
+  ok 44 [chrome] › e2e\flows.spec.ts:135:3 › Teclado › el foco es visible al tabular (598ms)
+  44 passed (2.4m)
+
+=== npm audit ===
+found 0 vulnerabilities
+
+=== npm ls --all ===
+OK: árbol coherente
+
+=== Modelo public/models/sofia.glb ===
+  tamaño: 898.9 KB · triángulos: 20964 · morph targets: 41 · clips: 8 · huesos: 9

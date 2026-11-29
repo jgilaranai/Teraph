@@ -2,6 +2,39 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.2.0] — 2026-11-28 · Motor de avatares 3D y prototipo de Sofía
+
+Detalle en [JARVIS_REVIEW_0.2.md](JARVIS_REVIEW_0.2.md).
+
+### Privacidad (corrección de la segunda auditoría)
+- Las conversaciones de demostración son **inmutables**: continuar una demo crea una conversación nueva de usuario con `decidePersistence()` aplicado. Protección también en el store y en la puerta de disco.
+- «Eliminar todos los datos» cancela antes cualquier respuesta, escucha o audio en curso (`services/activity`).
+- Aviso «Conversación de demostración (solo lectura)» en el chat.
+
+### Motor 3D
+- `ThreeAvatar` (Three.js 0.187 + React Three Fiber 9.8, sin Drei), integrado en `AvatarEngine`:
+  - carga GLB y animación esquelética (base y capas aditivas);
+  - morph targets con interpolación amortiguada, mirada, parpadeo procedural, respiración y movimiento de cabeza;
+  - visemas aproximados desde el texto, cámara, iluminación y fondo transparente.
+- Carga diferida: Three.js no está en la carga inicial. El SVG se mantiene mientras carga el 3D y es el fallback automático (sin WebGL, error de modelo o contexto perdido).
+- Calidades High, Medium y Low, límite de DPR, pausa con la pestaña oculta, liberación de recursos WebGL, bajada automática de calidad y movimiento reducido.
+- Modo de depuración (`?avatarDebug=1`).
+- Configuración → «Avatar 3D (prototipo)».
+
+### Sofía
+- Modelo **provisional** procedural original (`public/models/sofia.glb`, generado por `npm run avatar:build`): 899 KB, 20.964 triángulos, 41 morph targets, 8 clips, 9 huesos y torso con skinning. Marcado como provisional en todas partes.
+
+### Avatar Lab (solo desarrollo)
+- `/lab/avatares`: personaje, estados, emociones, animaciones, parpadeo, visemas, iluminación, cámara, calidad, 3D sí/no, comparación SVG y 3D, simulación de fallo de carga y métricas.
+
+### Calidad
+- Tests: de 108 a 139 unitarios y de componentes, y de 28 a 44 E2E (3D, privacidad de demos y accesibilidad del Lab y de la sala 3D).
+- `tsconfig.test.json` separado: los tipos de Node solo están disponibles en los tests.
+- Corregido: un falso «contexto WebGL perdido» al cambiar de calidad; contraste del enlace del Lab y de sus chips.
+
+### Documentación
+- `AVATAR_LAB_GUIDE.md`, `AVATAR_ASSET_REPORT.md` y `JARVIS_REVIEW_0.2.md`.
+
 ## [0.1.2] — 2026-11-28 · Estabilización (auditoría JARVIS)
 
 Detalle punto por punto en [JARVIS_AUDIT_RESPONSE.md](JARVIS_AUDIT_RESPONSE.md).

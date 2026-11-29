@@ -1,9 +1,14 @@
-import type { ComponentType } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import type { AnimationQuality, AssistantConfig, AvatarEmotion, AvatarRendererKind, AvatarState } from '@/core/types'
 import { SvgAvatar } from './SvgAvatar'
 import type { AvatarRendererProps } from './types'
 import { SVG_CAPABILITIES, THREE_CAPABILITIES } from './types'
+import { detectWebGL } from './three/resources'
+import { useAvatarDebugStore } from './three/avatarDebugStore'
+
+/** El motor 3D (Three.js + R3F, ~1 MB) solo se descarga cuando se usa. */
+const ThreeAvatar = lazy(() => import('./three/ThreeAvatar'))
 
 export interface AvatarEngineProps {
   assistant: AssistantConfig
@@ -18,25 +23,44 @@ export interface AvatarEngineProps {
   framing?: AvatarRendererProps['framing']
   /** Efectos visuales de estado (halo, ondas, anillos). */
   showStateFx?: boolean
+  /** Renderizador preferido. 'three' cae automáticamente a 'svg' si no es posible. */
   renderer?: AvatarRendererKind
+  /** Texto que está diciendo el avatar (visemas aproximados en 3D). */
+  speech?: string
+  /** Movimiento reducido (preferencia del sistema o del usuario). */
+  reducedMotion?: boolean
+  /** Avatar Lab: lee sus controles. */
+  lab?: boolean
+  /** Publica telemetría para el modo de depuración. */
+  debug?: boolean
   className?: string
 }
 
-/**
- * AvatarEngine: fachada única para mostrar a un especialista.
- * Hoy usa el renderizador SVG. Para pasar a 3D basta con implementar un
- * `ThreeAvatar` (React Three Fiber + GLB con morph targets) que reciba las mismas
- * AvatarRendererProps y registrarlo en `RENDERERS`. La UI no cambia.
- */
-const RENDERERS: Record<AvatarRendererKind, ComponentType<AvatarRendererProps>> = {
-  svg: SvgAvatar,
-  three: SvgAvatar, // provisional: se sustituirá por ThreeAvatar (carga diferida) en la fase 3D
-}
+let webglCache: ReturnType<typeof detectWebGL> | undefined
+const webglSupport = () => (webglCache === undefined ? (webglCache = detectWebGL()) : webglCache)
 
 export function getAvatarCapabilities(kind: AvatarRendererKind) {
   return kind === 'three' ? THREE_CAPABILITIES : SVG_CAPABILITIES
 }
 
+/** ¿Se puede usar el 3D para este especialista en este contexto? (puro, testeable) */
+export function canUseThree(opts: {
+  renderer: AvatarRendererKind
+  decorative: boolean
+  hasModel: boolean
+  webgl: string | null
+  failed: boolean
+}): boolean {
+  return opts.renderer === 'three' && !opts.decorative && opts.hasModel && !!opts.webgl && !opts.failed
+}
+
+/**
+ * AvatarEngine: fachada única para mostrar a un especialista.
+ * - 'svg': renderizador SVG (siempre disponible; miniaturas y tarjetas lo usan siempre).
+ * - 'three': ThreeAvatar (carga diferida). Mientras carga, o si falla (sin WebGL, error
+ *   de modelo, pérdida de contexto…), se muestra el SVG automáticamente.
+ * Solo los avatares grandes (sala, perfil, Lab) pueden ser 3D: nunca hay seis escenas a la vez.
+ */
 export function AvatarEngine({
   assistant,
   state = 'idle',
@@ -48,24 +72,82 @@ export function AvatarEngine({
   framing = 'bust',
   showStateFx = true,
   renderer = 'svg',
+  speech,
+  reducedMotion = false,
+  lab = false,
+  debug = false,
   className = '',
 }: AvatarEngineProps) {
-  const Renderer = RENDERERS[renderer]
+  const [failure, setFailure] = useState<{ assistant: string; reason: string } | null>(null)
+  const failed = failure?.assistant === assistant.id
+  const use3D = canUseThree({
+    renderer,
+    decorative: !showStateFx,
+    hasModel: !!assistant.avatar.model,
+    webgl: renderer === 'three' ? webglSupport() : null,
+    failed,
+  })
+  const onFallback = useCallback((reason: string) => setFailure({ assistant: assistant.id, reason }), [assistant.id])
+  const [readyFor, setReadyFor] = useState<string | null>(null)
+  const ready3D = use3D && readyFor === assistant.id
+  const onReady = useCallback(() => setReadyFor(assistant.id), [assistant.id])
+
+  // Reintentar cuando cambian las condiciones (p. ej. el Lab desactiva el error simulado).
+  const simulateError = useAvatarDebugStore((s) => lab && s.lab.simulateLoadError)
+  useEffect(() => {
+    if (!simulateError) setFailure(null)
+  }, [simulateError, renderer])
+
+  useEffect(() => {
+    if (debug && !use3D)
+      useAvatarDebugStore.getState().publish({
+        renderer: 'svg',
+        fallbackReason:
+          renderer === 'three'
+            ? (failure?.reason ?? (webglSupport() ? 'Sin modelo 3D para este personaje' : 'WebGL no disponible'))
+            : null,
+        state,
+        emotion,
+      })
+  }, [debug, use3D, renderer, failure, state, emotion])
+
+  const rendererProps: AvatarRendererProps = {
+    assistant,
+    state,
+    mouthOpen,
+    quality,
+    framing,
+    decorative: !showStateFx,
+    emotion,
+    emotionIntensity: Math.min(1, emotionIntensity * assistant.expressiveness),
+    reactionId,
+  }
+  const svg = <SvgAvatar {...rendererProps} />
+
   return (
-    <div className={`relative isolate ${className}`} data-avatar-state={state}>
+    <div className={`relative isolate ${className}`} data-avatar-state={state} data-avatar-renderer={use3D ? 'three' : 'svg'}>
       {showStateFx && <StateAura color={assistant.color} state={state} quality={quality} />}
       <div className="relative z-10 h-full w-full">
-        <Renderer
-          assistant={assistant}
-          state={state}
-          mouthOpen={mouthOpen}
-          quality={quality}
-          framing={framing}
-          decorative={!showStateFx}
-          emotion={emotion}
-          emotionIntensity={Math.min(1, emotionIntensity * assistant.expressiveness)}
-          reactionId={reactionId}
-        />
+        {use3D && (
+          <Suspense fallback={null}>
+            <ThreeAvatar
+              {...rendererProps}
+              speech={speech}
+              reducedMotion={reducedMotion}
+              onFallback={onFallback}
+              onReady={onReady}
+              lab={lab}
+              debug={debug}
+            />
+          </Suspense>
+        )}
+        {/* El SVG se ve mientras el 3D carga (o siempre, si no hay 3D) y se retira con un fundido. */}
+        <div
+          className={`absolute inset-0 transition-opacity duration-500 ${ready3D ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
+          aria-hidden={ready3D || undefined}
+        >
+          {svg}
+        </div>
       </div>
       {showStateFx && <StateForeground color={assistant.color} state={state} quality={quality} />}
     </div>

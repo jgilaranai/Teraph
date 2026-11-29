@@ -10,6 +10,7 @@ import { selectConversation, useConversationStore } from '@/stores/conversationS
 import { useSessionStore } from '@/stores/sessionStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { uid } from '@/hooks/uid'
+import { registerActivity } from '@/services/activity'
 
 const VOWELS = /[aeiouáéíóú]/gi
 
@@ -100,7 +101,20 @@ export function useConversationEngine(assistant: AssistantConfig, initialConvers
     ownerRef.current = owner
     mountedRef.current = true
     useSessionStore.getState().claim(owner)
+    // Borrado total de datos (u otra acción de privacidad) → parada inmediata de esta sala.
+    const unregister = registerActivity(() => {
+      invalidateRun()
+      clearTimers()
+      clearEmotionDecay()
+      audioService.stopSpeaking()
+      const s = useSessionStore.getState()
+      if (s.ownerId === owner) s.claim(owner) // reinicia avatar, subtítulos y emoción
+      setBusy(false)
+      setListening(false)
+      setConversationId(null)
+    })
     return () => {
+      unregister()
       mountedRef.current = false
       invalidateRun()
       clearTimers()
@@ -175,9 +189,12 @@ export function useConversationEngine(assistant: AssistantConfig, initialConvers
     [conversation, welcome],
   )
 
+  /** La conversación abierta es ficticia: se muestra en solo lectura y nunca recibe mensajes reales. */
+  const isDemo = conversation?.origin === 'demo'
+
   /** Persistencia que tendrá (o tiene) esta conversación según la política de privacidad. */
   const persistenceInfo = useMemo(() => {
-    if (conversation) {
+    if (conversation && conversation.origin !== 'demo') {
       const decided = decidePersistence(assistant, saveHistory)
       return {
         persistence: conversation.persistence,
@@ -187,9 +204,15 @@ export function useConversationEngine(assistant: AssistantConfig, initialConvers
     return decidePersistence(assistant, saveHistory)
   }, [assistant, conversation, saveHistory])
 
+  /**
+   * Conversación en la que se escribirá el próximo mensaje real.
+   * Una conversación de demostración NUNCA se continúa: se crea una nueva de usuario
+   * y se le aplica la política de privacidad (decidePersistence) del contexto actual.
+   */
   const ensureConversation = useCallback((): string => {
     const store = useConversationStore.getState()
-    if (conversationId && store.conversations.some((c) => c.id === conversationId)) return conversationId
+    const current = conversationId ? store.conversations.find((c) => c.id === conversationId) : undefined
+    if (current && current.origin === 'user') return current.id
     const { persistence } = decidePersistence(assistant, useSettingsStore.getState().saveHistory)
     const id = store.create(assistant.id, persistence, { ...welcome, id: uid('m'), createdAt: Date.now() })
     setConversationId(id)
@@ -361,6 +384,7 @@ export function useConversationEngine(assistant: AssistantConfig, initialConvers
     conversation,
     messages,
     persistence: persistenceInfo,
+    isDemo,
     send,
     observeDraft,
     busy,

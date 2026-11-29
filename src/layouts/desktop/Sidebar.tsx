@@ -1,6 +1,6 @@
 import { NavLink, useLocation } from 'react-router'
 import { motion, AnimatePresence } from 'motion/react'
-import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import { FlaskConical, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { NAV_ITEMS } from '@/config/navigation'
 import { ASSISTANTS } from '@/config/assistants'
 import { ROUTES } from '@/core/constants'
@@ -73,6 +73,22 @@ export function Sidebar() {
             )}
           </NavLink>
         ))}
+        {import.meta.env.DEV && (
+          <NavLink
+            to="/lab/avatares"
+            title={collapsed ? 'Avatar Lab (desarrollo)' : undefined}
+            className={({ isActive }) =>
+              cx(
+                'flex h-9 items-center gap-3 rounded-xl px-3 text-[13px] font-medium',
+                collapsed && 'justify-center px-0',
+                isActive ? 'bg-warning/10 text-warning' : 'text-warning hover:bg-warning/5',
+              )
+            }
+          >
+            <FlaskConical className="relative size-[18px] shrink-0" aria-hidden />
+            {!collapsed && <span>Avatar Lab · dev</span>}
+          </NavLink>
+        )}
       </nav>
 
       {/* Asistentes */}

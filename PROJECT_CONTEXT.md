@@ -17,13 +17,15 @@ Usuarios adultos que buscan orientación cercana y fiable. La estética es premi
 - **Ética:** todos los personajes se identifican como IA. Las respuestas simuladas se marcan como tales. Nada de lo que dicen es asesoramiento profesional. Héctor nunca se hace pasar por policía. Ante una emergencia se remite al 112 (y al 024 en el caso de Sofía).
 - **Técnicas:** la arquitectura debe permitir la versión móvil (Capacitor/PWA) sin reconstruir la app.
 
-## Estado actual (Desktop 0.1.2)
+## Estado actual (Desktop 0.2.0)
 
 - Prototipo navegable en **modo demostración** (no desactivable): respuestas y micrófono simulados.
 - Avatares SVG originales con estados, emociones discretas y animaciones básicas.
+- **Motor 3D** (Three.js + React Three Fiber), con Sofía como **modelo provisional** procedural. El personaje definitivo necesita un artista 3D ([AVATAR_ASSET_REPORT.md](AVATAR_ASSET_REPORT.md)). Avatar Lab para evaluarlo.
+- Las conversaciones de demostración son inmutables (corrección de la auditoría 0.1.2, 87/100).
 - **Privacidad:** las conversaciones con Sofía, Adrián y Elena nunca se guardan; el historial es desactivable con borrado inmediato; existe un borrado total de datos.
 - **Seguridad:** detector de riesgo independiente con recursos de ayuda (112 / 024 / 016).
-- Calidad: TypeScript estricto, ESLint, Prettier, 102 tests unitarios y de componentes, 28 E2E y WCAG AA sin violaciones graves (axe).
+- Calidad: TypeScript estricto, ESLint, Prettier, 139 tests unitarios y de componentes, 44 E2E y WCAG AA sin violaciones graves (axe).
 - Auditoría JARVIS de la 0.1.1 (78/100) atendida: ver [JARVIS_AUDIT_RESPONSE.md](JARVIS_AUDIT_RESPONSE.md).
 
 ## Pendiente

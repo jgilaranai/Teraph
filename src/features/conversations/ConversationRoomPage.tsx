@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { motion, AnimatePresence } from 'motion/react'
 import {
@@ -26,6 +26,8 @@ import { STATE_LABELS } from '@/features/avatars/types'
 import { EMOTION_LABELS } from '@/services/emotion'
 import { useLayoutMode } from '@/layouts/responsive/useLayoutMode'
 import { useSessionStore } from '@/stores/sessionStore'
+import { AvatarDebugOverlay } from '@/features/avatars/three/AvatarDebugOverlay'
+import { usePrefersReducedMotion } from '@/features/avatars/three/hooks'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useUIStore } from '@/stores/uiStore'
 import { ChatPanel, type ChatPanelHandle } from './ChatPanel'
@@ -79,6 +81,9 @@ function Room({
   const [fullscreen, setFullscreen] = useState(false)
   const [switcherOpen, setSwitcherOpen] = useState(false)
   const consumed = useRef(false)
+  const prefersReducedMotion = usePrefersReducedMotion()
+  // Modo de depuración del avatar: /sala/:id?avatarDebug=1
+  const avatarDebug = useMemo(() => new URLSearchParams(window.location.search).has('avatarDebug'), [])
 
   // Pregunta inicial (?q=…) desde dashboard o perfil. El temporizador hace el envío
   // robusto ante el doble montaje de StrictMode en desarrollo.
@@ -196,11 +201,24 @@ function Room({
             emotionIntensity={emotionIntensity * (settings.emotionStrength === 'subtle' ? 0.75 : 1)}
             reactionId={reactionId}
             quality={settings.reduceMotion ? 'low' : settings.animationQuality}
+            renderer={settings.avatar3D ? 'three' : 'svg'}
+            speech={subtitle}
+            reducedMotion={settings.reduceMotion || prefersReducedMotion}
+            debug={avatarDebug}
             className={cx(
               'aspect-[400/460] max-w-full [mask-image:linear-gradient(to_bottom,black_78%,transparent_100%)]',
               avatarHeight,
             )}
           />
+          {settings.avatar3D && a.avatar.model?.status === 'placeholder' && (
+            <span
+              className="absolute bottom-3 left-4 rounded-full bg-black/40 px-2.5 py-1 text-[11px] font-medium text-white/85 backdrop-blur"
+              title="Modelo 3D provisional para validar el motor. No es el diseño definitivo."
+            >
+              Prototipo 3D · modelo provisional
+            </span>
+          )}
+          {avatarDebug && <AvatarDebugOverlay className="absolute top-2 left-4 z-30 w-80" />}
         </div>
 
         {/* Avisos apilados: seguridad (detector de riesgo, independiente de las emociones) y error */}

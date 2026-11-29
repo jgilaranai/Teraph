@@ -4,7 +4,10 @@
 
 TERAPH es un ecosistema de asistentes virtuales especializados, representados por personajes animados con personalidad, voz, conocimientos y comportamiento propios. En lugar de un chatbot genérico, el usuario elige al especialista adecuado para cada necesidad.
 
-**Estado actual: TERAPH Desktop 0.1.2** (estabilización tras la auditoría JARVIS). Prototipo navegable en **modo demostración**: las respuestas y el micrófono son **simulados**. No hay IA real ni servicios de pago (coste: 0 €).
+**Estado actual: TERAPH Desktop 0.2.0**: motor de avatares 3D, con Sofía como **prototipo 3D provisional**. Prototipo navegable en **modo demostración**: las respuestas y el micrófono son **simulados**. No hay IA real ni servicios de pago (coste: 0 €).
+
+- **Avatar 3D:** Sofía se muestra en 3D en la sala (Three.js, renderizado en tu equipo). Su modelo es **provisional**, no el diseño final. Sin WebGL, o si algo falla, se usa el avatar 2D. Se desactiva en Configuración → «Avatar 3D (prototipo)».
+- **Avatar Lab (desarrollo):** `npm run dev` → `http://localhost:5200/lab/avatares`. Ver [AVATAR_LAB_GUIDE.md](AVATAR_LAB_GUIDE.md).
 
 ## Especialistas
 
@@ -44,6 +47,7 @@ npm run dev          # http://localhost:5200
 | `npm test` | Vitest: unitarios + componentes (jsdom) |
 | `npm run test:e2e` | Playwright + auditoría de accesibilidad axe (usa el Chrome local, puerto 5300) |
 | `npm run check` | typecheck + lint + formato + tests + build |
+| `npm run avatar:build` | Regenera el modelo provisional `public/models/sofia.glb` |
 
 ## Cómo probarlo
 
@@ -57,7 +61,7 @@ npm run dev          # http://localhost:5200
 
 ## Tecnologías
 
-React 19 · TypeScript 7 (estricto) · Vite 8 · Tailwind CSS 4 · Motion · React Router 8 · Zustand 5 · Lucide · Vitest 5 + Testing Library · Playwright + axe-core · ESLint 10 + Prettier.
+React 19 · TypeScript 7 (estricto) · Vite 8 · Tailwind CSS 4 · Motion · React Router 8 · Zustand 5 · Lucide · **Three.js 0.187 + React Three Fiber 9.8** · Vitest 5 + Testing Library · Playwright + axe-core · ESLint 10 + Prettier.
 
 ## Documentación
 
@@ -68,5 +72,8 @@ React 19 · TypeScript 7 (estricto) · Vite 8 · Tailwind CSS 4 · Motion · Rea
 | [CHANGELOG.md](CHANGELOG.md) | Cambios por versión |
 | [JARVIS_AUDIT_RESPONSE.md](JARVIS_AUDIT_RESPONSE.md) | Respuesta punto por punto a la auditoría |
 | [AVATAR_SPECIFICATION.md](AVATAR_SPECIFICATION.md) | Especificación del avatar 3D (Sofía) |
+| [AVATAR_ASSET_REPORT.md](AVATAR_ASSET_REPORT.md) | Estado del modelo 3D provisional y qué falta para el definitivo |
+| [AVATAR_LAB_GUIDE.md](AVATAR_LAB_GUIDE.md) | Cómo evaluar los avatares en el Avatar Lab |
+| [JARVIS_REVIEW_0.2.md](JARVIS_REVIEW_0.2.md) | Respuesta a la auditoría para la fase 0.2 |
 | [docs/BACKEND_CONTRACT.md](docs/BACKEND_CONTRACT.md) | Contrato del futuro backend de IA |
 | [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) | Visión y restricciones |
