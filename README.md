@@ -4,9 +4,10 @@
 
 TERAPH es un ecosistema de asistentes virtuales especializados, representados por personajes animados con personalidad, voz, conocimientos y comportamiento propios. En lugar de un chatbot genérico, el usuario elige al especialista adecuado para cada necesidad.
 
-**Estado actual: TERAPH Desktop 0.2.0**: motor de avatares 3D, con Sofía como **prototipo 3D provisional**. Prototipo navegable en **modo demostración**: las respuestas y el micrófono son **simulados**. No hay IA real ni servicios de pago (coste: 0 €).
+**Estado actual: TERAPH Desktop 0.2.1**: Estudio de personajes y motor de avatares 3D, con Sofía como **prototipo 3D provisional**. Prototipo navegable en **modo demostración**: las respuestas y el micrófono son **simulados**. No hay IA real ni servicios de pago (coste: 0 €).
 
 - **Avatar 3D:** Sofía se muestra en 3D en la sala (Three.js, renderizado en tu equipo). Su modelo es **provisional**, no el diseño final. Sin WebGL, o si algo falla, se usa el avatar 2D. Se desactiva en Configuración → «Avatar 3D (prototipo)».
+- **Estudio de personajes:** apartado «Personajes» (`/personajes`). Crea tus propios personajes sobre uno de los seis roles, con vista previa en vivo. Se guardan solo en tu dispositivo.
 - **Avatar Lab (desarrollo):** `npm run dev` → `http://localhost:5200/lab/avatares`. Ver [AVATAR_LAB_GUIDE.md](AVATAR_LAB_GUIDE.md).
 
 ## Especialistas

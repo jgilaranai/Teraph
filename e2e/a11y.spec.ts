@@ -14,6 +14,7 @@ const ROUTES = [
   ['Historial', '/conversaciones'],
   ['Memoria', '/memoria'],
   ['Configuración', '/configuracion'],
+  ['Estudio de personajes', '/personajes'],
   ['Avatar Lab (dev)', '/lab/avatares'],
   ['Sala con Sofía 3D', '/sala/sofia?avatarDebug=1'],
 ] as const

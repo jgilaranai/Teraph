@@ -6,6 +6,7 @@ import { useMemoryStore } from './memoryStore'
 import { useSettingsStore } from './settingsStore'
 import { useUIStore } from './uiStore'
 import { useSessionStore } from './sessionStore'
+import { useCharacterStore } from './characterStore'
 
 /**
  * Acciones de privacidad centralizadas. La interfaz pide confirmación ANTES de llamarlas;
@@ -52,6 +53,7 @@ export function wipeAllData(): number {
   useMemoryStore.getState().resetToInitial()
   useUIStore.getState().resetToInitial()
   useSettingsStore.getState().reset()
+  useCharacterStore.getState().resetToInitial()
   // Al final: los `reset` anteriores reescriben valores por defecto; aquí se elimina todo.
   return removeAllPersistedData()
 }

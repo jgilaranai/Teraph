@@ -199,6 +199,12 @@ AvatarEngine ──lazy()──► ThreeAvatar (chunk diferido: three + R3F, ~26
 - `persistableConversations()` solo deja salir de una demo sus mensajes `demo_*` originales.
 - `services/activity`: las salas registran su cancelación y `wipeAllData()` las detiene todas antes de borrar.
 
+## Estudio de personajes (0.2.1)
+
+- `features/characters/characterOptions.ts`: catálogo (paletas, peinados, prendas, rasgos) y reglas puras: `validateName`, `sanitizeName`, `randomizeAppearance`, `normalizeCharacter`, `characterToAssistant`.
+- `characterToAssistant()` produce un `AssistantConfig` con el `id`, protocolo y `sensitiveDomain` del rol base, y solo cambia nombre, aspecto, color y personalidad. Sin `avatar.model`: nunca entra en el 3D.
+- `stores/characterStore.ts`: clave `teraph:characters`; `merge` valida cada entrada al rehidratar; `wipeAllData()` lo reinicia.
+
 ## Sistema emocional
 
 ```

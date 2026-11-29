@@ -32,7 +32,13 @@ Cada fase empieza solo con autorización expresa, sobre todo si implica servicio
 - Avatar Lab (solo desarrollo), modo de depuración, calidades, gestión de recursos y movimiento reducido.
 - 139 tests unitarios y 44 E2E. Coste: 0 €.
 
-**Siguiente paso: decidir con el usuario, solo con autorización.**
+## ✅ 0.2.1 — Estudio de personajes
+
+- Crear, editar, duplicar y eliminar personajes propios sobre uno de los seis roles, con vista previa en vivo (SVG).
+- Guardado solo en el dispositivo; validación de datos y de nombres (sin títulos profesionales).
+- 155 tests unitarios y 48 E2E. Coste: 0 €.
+
+**Siguiente paso propuesto (requiere autorización): 0.2.2 — conversar con tus personajes** (sala con su nombre y aspecto, respuestas y protocolo del rol base, misma política de privacidad).
 
 ## Fase 02b — Personaje definitivo de Sofía (requiere intervención humana)
 

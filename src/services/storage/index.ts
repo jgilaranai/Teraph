@@ -12,7 +12,13 @@ const platformStateStorage: StateStorage = {
 export const persistStorage = createJSONStorage(() => platformStateStorage)
 
 /** Claves persistidas por TERAPH (sin prefijo). */
-export const STORE_KEYS = { settings: 'settings', ui: 'ui', conversations: 'conversations', memory: 'memory' } as const
+export const STORE_KEYS = {
+  settings: 'settings',
+  ui: 'ui',
+  conversations: 'conversations',
+  memory: 'memory',
+  characters: 'characters',
+} as const
 
 /** Lee el valor crudo persistido de un store (útil para verificaciones y tests). */
 export function readPersisted(name: string): string | null {

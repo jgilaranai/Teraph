@@ -2,6 +2,26 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.2.1] — 2026-11-29 · Estudio de personajes
+
+### Añadido
+- **Estudio de personajes** (`/personajes`, nuevo apartado «Personajes» en la navegación):
+  - nombre, rol base (uno de los seis especialistas), hasta 3 rasgos de personalidad y expresividad;
+  - piel (8 tonos), color y estilo de pelo, ojos, cejas, prenda, color de ropa, color de acento y accesorio;
+  - botón «Sorpréndeme» (combinación aleatoria);
+  - vista previa en vivo con el AvatarEngine (SVG), con prueba de estados y emociones;
+  - galería «Mis personajes» (hasta 12): editar, duplicar y eliminar (con confirmación).
+- `characterStore`: personajes guardados **solo en el dispositivo** e incluidos en «Eliminar todos los datos». Lo leído del disco se valida (`normalizeCharacter`) y lo corrupto se descarta.
+
+### Reglas
+- El rol base fija conocimientos, límites, protocolo y privacidad (`sensitiveDomain`): la apariencia nunca los relaja.
+- El nombre no puede atribuir una profesión titulada ni una autoridad («Doctora», «Abogado», «Policía»…): los personajes son IA.
+- La vista previa no carga el 3D (ni el modelo provisional de Sofía). El 3D de personajes propios queda para cuando exista el modelo base definitivo.
+
+### Calidad
+- 16 tests nuevos (`characters.test.tsx`) → 155 unitarios. 4 E2E nuevos (flujo completo + axe en ambos temas) → 48.
+- Aún no se puede **conversar** con un personaje propio: es la siguiente fase y necesita autorización.
+
 ## [0.2.0] — 2026-11-28 · Motor de avatares 3D y prototipo de Sofía
 
 Detalle en [JARVIS_REVIEW_0.2.md](JARVIS_REVIEW_0.2.md).

@@ -11,6 +11,7 @@ const ConversationRoomPage = lazy(() => import('@/features/conversations/Convers
 const HistoryPage = lazy(() => import('@/features/conversations/HistoryPage'))
 const MemoryPage = lazy(() => import('@/features/memory/MemoryPage'))
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'))
+const CharacterStudioPage = lazy(() => import('@/features/characters/CharacterStudioPage'))
 
 /** Avatar Lab: SOLO en desarrollo. En producción esta rama se elimina y no se genera su chunk. */
 const devRoutes = import.meta.env.DEV
@@ -37,6 +38,7 @@ export const router = createBrowserRouter([
       { path: '/conversaciones', element: <HistoryPage /> },
       { path: '/memoria', element: <MemoryPage /> },
       { path: '/configuracion', element: <SettingsPage /> },
+      { path: '/personajes', element: <CharacterStudioPage /> },
       ...devRoutes,
     ],
   },

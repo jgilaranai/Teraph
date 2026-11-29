@@ -24,6 +24,7 @@
 - Avatares → `AvatarEngine.tsx` decide SVG o 3D (`canUseThree`). Motor 3D en `features/avatars/three/` (lógica pura separada de `ThreeAvatar.tsx`). Estado facial común en `expression.ts`; mapeo 3D en `rig/`.
 - Modelos 3D → `public/models/<id>.glb` con los nombres exactos de `REQUIRED_MORPH_TARGETS` y `REQUIRED_CLIPS` (lo valida `glbAsset.test.ts`). El de Sofía es **provisional**: nunca presentarlo como definitivo. Regenerarlo con `npm run avatar:build`.
 - Avatar Lab → `features/avatar-lab/`, solo con `import.meta.env.DEV`.
+- Personajes del usuario → `features/characters/` (catálogo y reglas en `characterOptions.ts`) + `stores/characterStore.ts`. Un personaje siempre hereda el protocolo y la privacidad de su rol base.
 - Nunca más de una escena 3D a la vez: las miniaturas y tarjetas siempre en SVG.
 - Colores, radios, sombras y animaciones → tokens en `src/styles/index.css` (`@theme`). Mantener contraste ≥ 4,5:1 (lo vigila el E2E de axe).
 - Emociones → léxico en `src/services/emotion/LexiconEmotionAnalyzer.ts`, gestos en `EMOTION_TARGETS` (`features/avatars/expression.ts`), expresividad por especialista en `src/config/assistants.ts`.
