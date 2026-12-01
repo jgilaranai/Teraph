@@ -2,6 +2,52 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.2.2] — 2026-12-01 · TERAPH 3D ENGINE
+
+Respuesta al prompt «TERAPH 0.2 — Desarrollo del motor gráfico 3D». Detalle en [JARVIS_REVIEW_0.2.md](JARVIS_REVIEW_0.2.md) y [ENGINE_ARCHITECTURE.md](ENGINE_ARCHITECTURE.md). Se numera 0.2.2 porque la etiqueta `v0.2.0` ya existe y se conserva como punto de restauración.
+
+### Motor (refactorización modular)
+- `features/avatars/three/` → `features/avatars/engine/`, con controladores independientes y **sin React**: `AvatarController`, `AnimationController`, `ExpressionController`, `VisemeController`, `BlinkController`, `BreathingController`, `GazeController`, `CameraController`, `LightingController`, `PerformanceController` y `AssetManager`.
+- Capa R3F: `AvatarRenderer` (sustituye a `ThreeAvatar`), `EnvironmentController` y `AvatarErrorBoundary`.
+- **Registro de avatares** (`avatarRegistry.ts`): modelo, escala, posición, rotación, papeles de animación, huesos, mapeos de expresiones y visemas, cámara, luz, escenario, calidad, fallback y licencia.
+- Mapeo automático de huesos (Mixamo, Blender…) y de morph targets; papeles de animación deducidos; respiración procedural; mirada por morphs si no hay huesos de ojos. Lo que falta se ignora sin error.
+- Visemas: secuencias temporizadas (interfaz para la voz futura), articulación, mandíbula por visema y **cancelación inmediata**.
+- Mirada orientada hacia el usuario (la cámara) al escuchar y hablar, con límites.
+- Cámara: primer plano, plano medio, plano americano y cuerpo completo, calculados con las medidas del modelo; órbita y zoom; adaptación a formato vertical.
+- Iluminación: 4 esquemas de tres puntos + ambiental; exposición; sombras PCF según la calidad.
+- **Consulta 3D de Sofía** (provisional, geometría ligera), opcional en la sala: Configuración → «Escenario 3D».
+- Meshopt admitido (el decodificador viene incluido en three, sin red).
+
+### Avatar Studio (`/dev/avatar-studio`, solo desarrollo)
+- Sustituye al Avatar Lab, que ahora redirige aquí. Es un editor con paneles de modelos y recursos, visor, propiedades, animación, labios y métricas.
+- Funciones:
+  - importación local **segura** de GLB/GLTF;
+  - inspección de huesos, morphs (con su peso en vivo) y clips;
+  - reproducción, pausa y velocidad de los clips;
+  - expresiones por zonas y visemas manuales;
+  - cámara, luz, fondo, cuadrícula, wireframe y esqueleto;
+  - comparar SVG/3D, restablecer y **exportar JSON**;
+  - forzar una pérdida real del contexto WebGL.
+- Métricas separadas en medidas, calculadas y estimadas.
+
+### Integración
+- Configuración: «Tipo de avatar» Automático / 3D / 2D (migración de ajustes v2→v3) y «Escenario 3D (experimental)».
+- El aviso «Prototipo 3D» solo aparece cuando de verdad se está usando el 3D.
+
+### Correcciones encontradas al probar
+- **Bucle infinito de descargas** cuando un modelo no cargaba: el error se borraba de la caché y React volvía a pedirlo. Ahora el fallo queda en caché y solo se reintenta de forma explícita.
+- Si un servidor SPA devuelve HTML (200) para un modelo inexistente, se trata como «no encontrado».
+- El reintento ya no descarga three.js en cada miniatura (la carga diferida la protege `verify-build`).
+- Los canales `eyeLook*` no cuentan como «faltan» cuando la mirada va por huesos.
+- El Studio ya no borra la telemetría en el doble montaje de StrictMode.
+- Contraste y foco de teclado en las listas con scroll del Studio (axe).
+- El tamaño del modelo en el registro no coincidía con el archivo real; ahora un test lo comprueba.
+
+### Calidad
+- 42 tests unitarios nuevos (41 en `engine.test.ts` y 1 de la decisión automática). En total: **197 unitarios** y **54 E2E**; el Studio entra en la auditoría axe en tema claro y oscuro.
+- `scripts/verify-build.mjs` en `npm run check`: el Studio no está en `dist/` y three.js no se precarga.
+- Documentación nueva: ENGINE_ARCHITECTURE, AVATAR_STUDIO_GUIDE (sustituye a AVATAR_LAB_GUIDE), MODEL_CREATION_GUIDE y PERFORMANCE_REPORT.
+
 ## [0.2.1] — 2026-11-29 · Estudio de personajes
 
 ### Añadido

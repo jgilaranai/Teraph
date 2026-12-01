@@ -1,6 +1,6 @@
 # AVATAR_SPECIFICATION — Avatares 3D de TERAPH
 
-> Estado (TERAPH 0.2.0): **motor implementado** (`src/features/avatars/three/`) y Sofía con un **modelo provisional** que cumple los nombres y presupuestos técnicos, pero no la calidad artística. Ver [AVATAR_ASSET_REPORT.md](AVATAR_ASSET_REPORT.md) y [AVATAR_LAB_GUIDE.md](AVATAR_LAB_GUIDE.md).
+> Estado (TERAPH 0.2.2): **TERAPH 3D ENGINE modular** (`src/features/avatars/engine/`, ver [ENGINE_ARCHITECTURE.md](ENGINE_ARCHITECTURE.md)) y Sofía con un **modelo provisional** que cumple los nombres y presupuestos técnicos, pero no la calidad artística. Ver [AVATAR_ASSET_REPORT.md](AVATAR_ASSET_REPORT.md), [MODEL_CREATION_GUIDE.md](MODEL_CREATION_GUIDE.md) y [AVATAR_STUDIO_GUIDE.md](AVATAR_STUDIO_GUIDE.md).
 > Primer personaje: **Sofía** (apoyo emocional).
 > Restricciones: modelos **originales**, **estilizados (no hiperrealistas)**, **renderizados en el dispositivo**, **0 €** (sin servicios de pago ni renderizado en servidor).
 

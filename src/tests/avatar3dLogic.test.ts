@@ -1,12 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import * as THREE from 'three'
-import { dampSigned, dampValue, dampWeights, HALF_LIFE } from '@/features/avatars/three/expressionDamping'
-import { BlinkController } from '@/features/avatars/three/blink'
-import { VisemeScheduler } from '@/features/avatars/three/visemeScheduler'
-import { overlayClipFor, planTransition, REQUIRED_CLIPS } from '@/features/avatars/three/animationPlan'
-import { clampDpr, FpsGovernor, motionProfile, QUALITY_PROFILES } from '@/features/avatars/three/quality'
-import { disposeObject3D } from '@/features/avatars/three/resources'
-import { gazeFromExpression, MAX_EYE_PITCH, MAX_EYE_YAW } from '@/features/avatars/three/gaze'
+import { dampSigned, dampValue, dampWeights, HALF_LIFE } from '@/features/avatars/engine/damping'
+import { BlinkController } from '@/features/avatars/engine/BlinkController'
+import { VisemeScheduler } from '@/features/avatars/engine/visemeScheduler'
+import { overlayClipFor, planTransition, REQUIRED_CLIPS } from '@/features/avatars/engine/animationPlan'
+import { clampDpr, FpsGovernor, motionProfile, QUALITY_PROFILES } from '@/features/avatars/engine/PerformanceController'
+import { disposeObject3D } from '@/features/avatars/engine/resources'
+import { gazeFromExpression, MAX_EYE_PITCH, MAX_EYE_YAW } from '@/features/avatars/engine/GazeController'
 import { canUseThree } from '@/features/avatars/AvatarEngine'
 import { resolveExpression } from '@/features/avatars/expression'
 import { expressionToBlendshapes } from '@/features/avatars/rig/blendshapes'
@@ -134,8 +134,10 @@ describe('Calidad, rendimiento y movimiento reducido', () => {
       nod: false,
       blink: true,
       lipSync: true,
+      gaze: false, // sin micro-sacádicos ni seguimiento de mirada
     })
     expect(motionProfile('low', false).breathing).toBe(false)
+    expect(motionProfile('low', false).gaze).toBe(true) // Low sin movimiento reducido: la mirada se mantiene
     expect(motionProfile('high', false).gestures).toBe(true)
   })
 
@@ -192,7 +194,13 @@ describe('Gestión de recursos WebGL', () => {
 })
 
 describe('Decisión 3D / SVG (fallback)', () => {
-  const base = { renderer: 'three' as const, decorative: false, hasModel: true, webgl: 'webgl2', failed: false }
+  const base = {
+    renderer: 'three' as const,
+    decorative: false,
+    hasModel: true,
+    webgl: 'webgl2' as 'webgl2' | 'webgl' | null,
+    failed: false,
+  }
   it('usa 3D solo si se pide, no es miniatura, hay modelo, hay WebGL y no ha fallado', () => {
     expect(canUseThree(base)).toBe(true)
     expect(canUseThree({ ...base, renderer: 'svg' })).toBe(false)
@@ -200,5 +208,14 @@ describe('Decisión 3D / SVG (fallback)', () => {
     expect(canUseThree({ ...base, hasModel: false })).toBe(false) // los otros cinco especialistas
     expect(canUseThree({ ...base, webgl: null })).toBe(false)
     expect(canUseThree({ ...base, failed: true })).toBe(false)
+  })
+  it('«automático» exige WebGL2 y un equipo no muy modesto; «3D» lo intenta con cualquier WebGL', () => {
+    const auto = { ...base, renderer: 'auto' as const }
+    expect(canUseThree({ ...auto, cores: 8, memoryGb: 8 })).toBe(true)
+    expect(canUseThree({ ...auto, webgl: 'webgl' })).toBe(false)
+    expect(canUseThree({ ...auto, cores: 2 })).toBe(false)
+    expect(canUseThree({ ...auto, memoryGb: 2 })).toBe(false)
+    expect(canUseThree({ ...auto, saveData: true })).toBe(false)
+    expect(canUseThree({ ...base, webgl: 'webgl', cores: 2 })).toBe(true)
   })
 })

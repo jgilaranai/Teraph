@@ -4,11 +4,11 @@
 
 TERAPH es un ecosistema de asistentes virtuales especializados, representados por personajes animados con personalidad, voz, conocimientos y comportamiento propios. En lugar de un chatbot genérico, el usuario elige al especialista adecuado para cada necesidad.
 
-**Estado actual: TERAPH Desktop 0.2.1**: Estudio de personajes y motor de avatares 3D, con Sofía como **prototipo 3D provisional**. Prototipo navegable en **modo demostración**: las respuestas y el micrófono son **simulados**. No hay IA real ni servicios de pago (coste: 0 €).
+**Estado actual: TERAPH Desktop 0.2.2**: TERAPH 3D ENGINE modular, Avatar Studio y Estudio de personajes, con Sofía como **prototipo 3D provisional**. Prototipo navegable en **modo demostración**: las respuestas y el micrófono son **simulados**. No hay IA real ni servicios de pago (coste: 0 €).
 
-- **Avatar 3D:** Sofía se muestra en 3D en la sala (Three.js, renderizado en tu equipo). Su modelo es **provisional**, no el diseño final. Sin WebGL, o si algo falla, se usa el avatar 2D. Se desactiva en Configuración → «Avatar 3D (prototipo)».
+- **Avatar 3D:** Sofía se muestra en 3D en la sala (Three.js, renderizado en tu equipo). Su modelo es **provisional**, no el diseño final. Sin WebGL, o si algo falla, se usa el avatar 2D. En Configuración → «Tipo de avatar» eliges Automático, 3D o 2D, y con «Escenario 3D» ves la consulta de Sofía.
 - **Estudio de personajes:** apartado «Personajes» (`/personajes`). Crea tus propios personajes sobre uno de los seis roles, con vista previa en vivo. Se guardan solo en tu dispositivo.
-- **Avatar Lab (desarrollo):** `npm run dev` → `http://localhost:5200/lab/avatares`. Ver [AVATAR_LAB_GUIDE.md](AVATAR_LAB_GUIDE.md).
+- **Avatar Studio (desarrollo):** `npm run dev` → `http://localhost:5200/dev/avatar-studio`. Ver [AVATAR_STUDIO_GUIDE.md](AVATAR_STUDIO_GUIDE.md).
 
 ## Especialistas
 
@@ -47,7 +47,7 @@ npm run dev          # http://localhost:5200
 | `npm run format` / `format:check` | Prettier |
 | `npm test` | Vitest: unitarios + componentes (jsdom) |
 | `npm run test:e2e` | Playwright + auditoría de accesibilidad axe (usa el Chrome local, puerto 5300) |
-| `npm run check` | typecheck + lint + formato + tests + build |
+| `npm run check` | typecheck + lint + formato + tests + build + verificación de la build |
 | `npm run avatar:build` | Regenera el modelo provisional `public/models/sofia.glb` |
 
 ## Cómo probarlo
@@ -74,7 +74,10 @@ React 19 · TypeScript 7 (estricto) · Vite 8 · Tailwind CSS 4 · Motion · Rea
 | [JARVIS_AUDIT_RESPONSE.md](JARVIS_AUDIT_RESPONSE.md) | Respuesta punto por punto a la auditoría |
 | [AVATAR_SPECIFICATION.md](AVATAR_SPECIFICATION.md) | Especificación del avatar 3D (Sofía) |
 | [AVATAR_ASSET_REPORT.md](AVATAR_ASSET_REPORT.md) | Estado del modelo 3D provisional y qué falta para el definitivo |
-| [AVATAR_LAB_GUIDE.md](AVATAR_LAB_GUIDE.md) | Cómo evaluar los avatares en el Avatar Lab |
-| [JARVIS_REVIEW_0.2.md](JARVIS_REVIEW_0.2.md) | Respuesta a la auditoría para la fase 0.2 |
+| [ENGINE_ARCHITECTURE.md](ENGINE_ARCHITECTURE.md) | Arquitectura del motor 3D |
+| [AVATAR_STUDIO_GUIDE.md](AVATAR_STUDIO_GUIDE.md) | Cómo usar el Avatar Studio |
+| [MODEL_CREATION_GUIDE.md](MODEL_CREATION_GUIDE.md) | Cómo crear un personaje compatible (para artistas 3D) |
+| [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md) | Rendimiento medido, calculado y estimado |
+| [JARVIS_REVIEW_0.2.md](JARVIS_REVIEW_0.2.md) | Respuesta al prompt del motor gráfico 3D (fase 0.2) |
 | [docs/BACKEND_CONTRACT.md](docs/BACKEND_CONTRACT.md) | Contrato del futuro backend de IA |
 | [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md) | Visión y restricciones |

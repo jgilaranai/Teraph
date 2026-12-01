@@ -1,7 +1,7 @@
 import type { AssistantConfig, AssistantId } from '@/core/types'
 import { EMERGENCY_NUMBER } from '@/core/constants'
 import { REQUIRED_MORPH_TARGETS } from '@/features/avatars/rig/blendshapes'
-import { REQUIRED_CLIPS } from '@/features/avatars/three/animationPlan'
+import { REQUIRED_CLIPS } from '@/features/avatars/engine/animationPlan'
 
 /**
  * Configuración centralizada de los especialistas de TERAPH.

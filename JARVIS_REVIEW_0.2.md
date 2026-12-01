@@ -1,202 +1,294 @@
-# JARVIS_REVIEW_0.2 — TERAPH Desktop 0.2.0
+# JARVIS_REVIEW_0.2 — TERAPH 3D ENGINE (Desktop 0.2.2)
 
-> Fase: **motor de avatares 3D y prototipo de Sofía**, tras la segunda auditoría JARVIS (87/100).
-> Coste: **0 €**. Sin OpenAI. Sin los otros cinco avatares 3D. Sin servicios externos.
-> Rama: `dev/0.2` (desde `main` = `v0.1.2`). Fecha: 2026-11-28.
+Respuesta punto por punto al prompt **«TERAPH 0.2 — Desarrollo del motor gráfico 3D»**.
+
+> **Sobre el número de versión.** El prompt pide «actualizar a 0.2.0», pero esa versión ya existía (etiqueta Git `v0.2.0`, primer motor 3D). Para no reescribir ese punto de restauración, esta entrega es la **0.2.2**:
+>
+> | Versión | Contenido |
+> |---|---|
+> | `v0.2.0` | Motor 3D inicial + privacidad de las demos |
+> | `v0.2.1` | Estudio de personajes |
+> | **`v0.2.2`** | TERAPH 3D ENGINE modular + Avatar Studio |
+>
+> Todo sigue dentro de la fase 0.2.
 
 ## Resumen
 
-| Área | Resultado |
-|---|---|
-| Corrección de privacidad (demo) | **Confirmado y corregido.** Las demos son inmutables en tres capas (motor, store y puerta de disco). El borrado total cancela respuestas y audio en curso. 6 tests unitarios + 1 E2E que primero **reproducían** el fallo |
-| Motor 3D | `ThreeAvatar` (Three.js 0.187 + React Three Fiber 9.8, **sin Drei**), integrado en `AvatarEngine` con carga diferida y fallback automático al SVG |
-| Sofía | **Modelo provisional procedural** (GLB original, 899 KB, 20.964 triángulos, 41 morph targets, 8 clips, 9 huesos, torso con skinning). Marcado como provisional en todas partes |
-| Avatar Lab | Pantalla solo de desarrollo con todos los controles pedidos y métricas de `renderer.info` |
-| Rendimiento | Calidades High/Medium/Low, límite de DPR, pausa con la pestaña oculta, liberación de recursos, bajada automática de calidad, fallback sin WebGL y movimiento reducido |
-| Carga | Three.js **fuera de la carga inicial**: solo `import()` diferido al mostrar un avatar 3D |
-| Pruebas | **139/139** unitarios y de componentes (antes 108) · **44/44** E2E (antes 28) · WebGL, accesibilidad, privacidad y fallback cubiertos |
-
-**Resultados reales** (registro completo en `review/0.2/checks.txt`):
-
-| Comprobación | Resultado |
-|---|---|
-| `npm run typecheck` (app + tests + node) | ✅ 0 errores |
-| `npm run lint` (`--max-warnings=0`) | ✅ 0 errores, 0 avisos |
-| `npm run format:check` | ✅ (la primera ejecución avisó en 2 `tsconfig` generados por script; corregido y repetido, consta en el registro) |
-| `npm test` | ✅ **139/139** en 11 archivos |
-| `npm run build` | ✅ sin avisos; ThreeAvatar **no** está en `index.html`; Avatar Lab **no** está en `dist/` |
-| `npm run test:e2e` | ✅ **44/44** (12 flujos + 12 de 3D y privacidad + 20 de accesibilidad) |
-| `npm audit` / `npm ls --all` | ✅ 0 vulnerabilidades / árbol coherente |
-
-**FPS:** no se publican mediciones. Las métricas del Lab y de las capturas proceden de **Chrome headless con renderizado por software** y no representan hardware real (ver §11).
-
----
-
-## 2. Corrección pendiente de privacidad
-
-| Punto | Confirmado | Corrección | Archivo |
-|---|---|---|---|
-| `ensureConversation()` + `addMessage()` escribían mensajes reales en conversaciones `origin: 'demo'` | **Sí** (los 6 tests nuevos fallaban antes del arreglo) | `ensureConversation()` solo reutiliza conversaciones `origin === 'user'`. Si la abierta es demo, crea una **nueva** de usuario y le aplica `decidePersistence()` en el contexto actual (ámbito sensible o historial desactivado) | `useConversationEngine.ts` |
-| Datos reales de especialistas sensibles bajo la categoría demo | Sí (consecuencia del anterior) | Imposible ahora: la conversación nueva de Sofía, Adrián o Elena es `temporary` | Ídem + `config/privacy.ts` |
-| Protección en la capa de almacenamiento | — | (1) El store **rechaza** `addMessage` y `updateMessage` en demos. (2) `persistableConversations()` solo deja salir de una demo sus mensajes ficticios originales (`id` `demo_*`); cualquier otro se descarta | `conversationStore.ts` |
-| Historial desactivado | Comprobado | Continuar una demo con el historial desactivado → conversación temporal; nada en disco | Test |
-| El borrado total no invalidaba respuestas ni audio activos | **Sí** (el test fallaba: la respuesta seguía escribiendo) | Nuevo registro `services/activity`: cada sala registra su cancelación. `wipeAllData()` llama a `cancelAllActivity()` y `audioService.stopSpeaking()` **antes** de borrar | `services/activity`, `dataControl.ts`, motor |
-| UX | — | Al abrir una demo, el chat muestra «Conversación de demostración (ficticia, solo lectura). Si escribes, se iniciará una conversación nueva tuya» | `ChatPanel.tsx` |
-
-**Pruebas:**
-- `src/tests/demoImmutability.test.tsx` (6): demo de Sofía → nueva temporal, sin rastro en disco; demo de Daniel → nueva persistente; historial desactivado; el store rechaza escrituras en demos; la puerta de disco filtra; el borrado total con una respuesta en curso no reescribe nada.
-- E2E `avatar3d.spec.ts` › Privacidad: flujo real desde el historial, con recarga del navegador.
-
-## 3. Control de versiones
-
-| Acción | Estado |
-|---|---|
-| Identidad Git | Configurada **localmente** por el usuario en la fase anterior |
-| `v0.1.1` y `v0.1.2` | Etiquetadas |
-| Preservar 0.1.2 | `main` avanzado (*fast-forward*) hasta `v0.1.2`, sin reescribir historia |
-| Rama de 0.2 | `dev/0.2` desde `main`; commit y etiqueta `v0.2.0` al cerrar la fase |
-
-## 4. Especificaciones respetadas
-
-- **`AVATAR_SPECIFICATION.md`:** contrato `AvatarRendererProps`, 41 morph targets, 8 clips, esqueleto, presupuestos, lip-sync por fases, carga diferida, fallback SVG, calidades y criterios de aceptación. Las desviaciones se señalan en §6 y en `AVATAR_ASSET_REPORT.md`.
-- **`ARCHITECTURE.md`:** el motor 3D es un renderizador más detrás de `AvatarEngine`; la UI no cambió su contrato. `expression.ts` y `rig/blendshapes.ts` (0.1.2) se reutilizan sin reescribirlos.
-- **`docs/BACKEND_CONTRACT.md` y `PROJECT_CONTEXT.md`:** sin OpenAI, sin coste y con el analizador emocional limitado a la expresividad.
-
-## 5. Motor tridimensional
-
-`src/features/avatars/three/ThreeAvatar.tsx` (cargado con `React.lazy` desde `AvatarEngine`):
-
-| Característica | Implementación |
-|---|---|
-| Carga GLB/GLTF | `useLoader(GLTFLoader)` + `SkeletonUtils.clone` (copia propia con esqueleto) |
-| Animaciones esqueléticas | `AnimationMixer`: `idle_breathe` de base y capa **aditiva** por estado (`makeClipAdditive`) con fundido de 0,35 s; `nod_small` en cada reacción |
-| Morph targets | Se aplican por nombre a todas las mallas que los declaren |
-| Interpolación de expresiones | `dampValue`/`dampSigned`: amortiguación exponencial por vida media, **independiente del framerate**; boca 50 ms, expresión 220 ms, cabeza 350 ms |
-| Control de mirada | Huesos `LeftEye`/`RightEye` + micro-sacádicos; en *thinking* mira arriba |
-| Parpadeo procedural | `BlinkController` (3–6 s, ~120 ms) |
-| Respiración | Clip `idle_breathe` (Spine2 y Spine1) |
-| Movimiento de cabeza | Capa aditiva amortiguada (inclinación y asentimiento de la emoción) + balanceo leve en High |
-| Labios provisionales | `VisemeScheduler` + `textToVisemes()` (~12 visemas/s con fundido); respaldo `mouthOpen` |
-| Cámara | Busto / primer plano con transición suave; en el Lab, distancia, altura y giro |
-| Iluminación | Hemisférica + 3 direccionales (clave cálida, contraluz lavanda, relleno); 3 preajustes; sin sombras |
-| Fondo transparente | `alpha: true`, `setClearColor(0, 0)`, sobre `EnvironmentScene` 2D |
-| Carga diferida | El chunk `ThreeAvatar` (~260 KB gzip) solo se pide con `import()` |
-| Fallback SVG | Sin WebGL → SVG. Error de carga o render → `ThreeErrorBoundary` → SVG. Contexto perdido (con el lienzo aún montado) → SVG. Mientras carga, el SVG se ve y se funde al estar listo el 3D |
-| SVG conservado | Sí: miniaturas, tarjetas y los otros cinco especialistas lo siguen usando |
-
-**Bug encontrado y corregido durante las pruebas:** al cambiar a calidad Low el lienzo se recrea y React Three Fiber destruye a propósito el contexto WebGL antiguo. El detector de «contexto perdido» lo tomaba por un fallo y bajaba al SVG para siempre. Ahora solo cuenta como fallo si el lienzo sigue en la página (`canvas.isConnected`). Lo cubre un E2E.
-
-## 6. Primer personaje: Sofía
-
-- **Blender no está instalado**, así que, tal como permitía la fase, se implementó un **modelo procedural provisional** generado por código (`scripts/avatar/build-sofia-placeholder.mjs`). Es original, sin recursos de terceros, y tiene licencia TERAPH.
-- Cumple los requisitos técnicos medibles (tamaño, triángulos, 41 morph targets, 8 clips, esqueleto y skinning) y la paleta. **No** cumple la calidad de «animación 3D contemporánea»: no se presenta como definitivo y se marca como provisional en el GLB, en la configuración, en la sala y en el Lab.
-- **Qué falta y quién lo hace:** `AVATAR_ASSET_REPORT.md` §6 (9 tareas para un artista 3D con Blender). El reemplazo es un archivo; el motor no cambia.
-
-## 7. Entorno tridimensional
-
-Se conserva `EnvironmentScene` (2D, motivo «sala de calma»: lámpara cálida, arco y tonos lavanda) como fondo, por eficiencia. En 3D se añaden:
-- luz cálida y relleno suave;
-- cinco esferas desenfocadas (*bokeh*) lavanda y ámbar al fondo, que dan **profundidad** (desactivadas en Low).
-
-La cámara se centra en rostro y torso. Prioridad: el personaje.
-
-## 8. Estados y expresiones
-
-`resolveExpression(state, emotion, intensity × expresividad)` → `expressionToBlendshapes()` → pesos amortiguados por fotograma. Se mantienen las reglas de 0.1.x:
-- emociones discretas («sutil» = ×0,75);
-- en *error* manda el estado;
-- en *thinking* la emoción no mueve la mirada.
-
-Cada estado añade su capa de animación (`listen_lean`, `think_look`, `talk_gesture_a/b/c`, `concern_settle`). El analizador emocional sigue siendo **solo para expresividad**. Lo comprueban los tests de transición e interpolación y los E2E de estado.
-
-## 9. Movimiento labial
-
-- Primera aproximación con `textToVisemes()` sobre el texto en streaming (`VisemeScheduler`), respetando los 15 visemas de la especificación.
-- **No hay sincronización con audio**, y así se indica en el panel de depuración, en el Lab y en la documentación.
-- **Modo de depuración** (`?avatarDebug=1` en la sala o panel del Lab): visema activo y peso, `mouthOpen`/`jawOpen`, estado, emoción e intensidad, animaciones activas, perfil de movimiento, calidad/DPR, FPS/ms, *draw calls*, triángulos y pausa.
-
-## 10. Avatar Lab
-
-`/lab/avatares`, **solo en desarrollo** (verificado: 0 archivos en `dist/`). Incluye todos los controles pedidos: personaje, estado, emoción e intensidad, animaciones, parpadeo, visemas (manual y por frase), iluminación, cámara, calidad, activar o desactivar 3D, comparar SVG y 3D, simular fallo de carga y movimiento reducido. Muestra métricas de `renderer.info`. Ver `AVATAR_LAB_GUIDE.md`.
-
-## 11. Rendimiento y compatibilidad móvil
-
-| Requisito | Implementación | Verificación |
+| Criterio de aceptación (§19) | Estado | Evidencia |
 |---|---|---|
-| High / Medium / Low | `QUALITY_PROFILES` (DPR máx. 2 / 1,5 / 1; antialias; profundidad) | Unitario + E2E «Low → DPR 1» |
-| Límite de resolución | `clampDpr()` | Unitario |
-| Pausa con pestaña oculta | `usePageVisible()` → `frameloop="never"` | Unitario (jsdom) |
-| Gestión de recursos WebGL | `disposeObject3D()` (geometrías, materiales y texturas, una vez cada uno) + `useLoader.clear`; R3F libera el contexto al desmontar | Unitario + E2E «al salir de la sala hay 0 lienzos» |
-| Bajada de calidad por rendimiento | `FpsGovernor` (< 45 FPS en High / < 40 en Medium durante 3 s → baja un nivel; nunca sube sola) | Unitario. Además se **activó solo** durante las capturas headless de la comparación SVG/3D (captura 16), lo que demuestra que funciona. No es una medida de hardware real |
-| Sin WebGL | `detectWebGL()` → SVG | Componente (jsdom sin WebGL) |
-| Movimiento reducido | `motionProfile()` → solo parpadeo y labios; respeta `prefers-reduced-motion` y el ajuste de la app | Unitario + E2E |
-| Nunca seis escenas 3D | 3D solo en avatares grandes (sala, perfil, Lab); miniaturas y tarjetas siempre en SVG | E2E «1 lienzo en la sala» |
-| Reutilización móvil | Mismo GLB y mismo motor (WebGL en Capacitor); `ThreeAvatar` no depende del layout | Diseño |
+| Motor tridimensional funcional | ✅ | `src/features/avatars/engine/` · [ENGINE_ARCHITECTURE.md](ENGINE_ARCHITECTURE.md) |
+| Visualizar un personaje 3D | ✅ | Sofía en la sala y en el Studio · capturas 01–08 |
+| Los estados controlan las animaciones | ✅ | `engine.test.ts` («los estados conversacionales controlan las animaciones») + E2E de la sala y del Studio |
+| Importar modelos compatibles | ✅ | Studio → «Importar GLB / GLTF local» · E2E de importación válida y maliciosa |
+| Avatar Studio funciona | ✅ | `/dev/avatar-studio` · 11 E2E · axe en tema claro y oscuro |
+| Fallback SVG | ✅ | Sin WebGL, fallo de carga, error de render y **pérdida real de contexto WebGL** (E2E) |
+| El resto de TERAPH sigue funcionando | ✅ | 197 tests unitarios + 54 E2E en verde, incluidos los flujos anteriores |
+| Listo para sustituir el modelo provisional | ✅ | Registro de avatares + [MODEL_CREATION_GUIDE.md](MODEL_CREATION_GUIDE.md). Cambiar de modelo = un archivo y una línea |
+| Pruebas ejecutadas y documentadas | ✅ | `review/0.2.2/checks.txt` |
+| 0 € de gasto | ✅ | Sin servicios ni dependencias nuevas de pago. Sin dependencias npm nuevas |
 
-**FPS:** las cifras visibles en las capturas (≈ 51–61 FPS) se midieron en **Chrome headless con SwiftShader (CPU)** a 1920×1080. **No son representativas** y no se presentan como resultado. La medición en hardware real queda como tarea manual (`AVATAR_LAB_GUIDE.md`, «Métricas»).
+## §2. Inspección previa y privacidad
 
-## 12. Pruebas añadidas
+- **Inspeccionado:** `AvatarEngine`, `SvgAvatar`, motor de conversación, emociones, `expressionToBlendshapes`, `textToVisemes`, especialistas, documentación, dependencias y Git.
+- **Privacidad de las demos:** ya estaba **corregida en `v0.2.0`**:
+  - continuar una demo crea una conversación de usuario con `decidePersistence()`;
+  - el store protege las demos;
+  - el borrado total cancela la actividad en curso.
 
-| Tema pedido | Dónde |
+  Los tests siguen en verde: `demoImmutability.test.tsx` (6) y el E2E «continuar una demo de Sofía crea una conversación nueva temporal y no toca la demo».
+- **Git:** trabajo en la rama `dev/0.2-engine`, creada a partir de `dev/0.2` (`v0.2.1`). Etiqueta **`v0.2.2`** al cerrar.
+
+## §3. Stack gráfico
+
+- three 0.187 y @react-three/fiber 9.8, **ya instalados** en 0.2.0. **No se ha añadido ninguna dependencia.**
+- **Drei no hace falta:** cargador, animaciones, cámara y luces están implementados en el propio motor (menos peso y control total).
+- Meshopt usa el decodificador **incluido en three** (WebAssembly embebido, sin red).
+- Todo se renderiza en el dispositivo.
+
+## §4. Arquitectura del motor
+
+Se ha seguido la organización propuesta, adaptada así:
+
+| Propuesto | Implementado |
 |---|---|
-| Conversión demo → usuario | `demoImmutability.test.tsx` (3) + E2E |
-| Privacidad de especialistas sensibles | `demoImmutability.test.tsx`, `privacy.test.ts` + E2E |
-| Carga y fallo de modelos 3D | `glbAsset.test.ts` (7) + E2E «fallo de carga → SVG → vuelve el 3D» |
-| Transiciones de estados | `avatar3dLogic.test.ts` (máquina de estados) + E2E de estado y animación |
-| Interpolación de expresiones | `avatar3dLogic.test.ts` (convergencia, framerate, vida media y suavidad de las transiciones emocionales) |
-| Fallback SVG | `avatar3dComponents.test.tsx` (sin WebGL, miniaturas, sin modelo, error boundary) + E2E |
-| Liberación de recursos | `avatar3dLogic.test.ts` (dispose) + E2E (0 lienzos al salir) |
-| Navegación | E2E sala → inicio; Lab |
-| Accesibilidad | axe en Lab y en la sala con Sofía 3D, en ambos temas (20 escaneos) |
-| Reducción de movimiento | Unitario (`motionProfile`) + E2E Lab |
+| `AvatarRenderer.tsx` | ✅ `AvatarRenderer.tsx` (capa R3F; sustituye a `ThreeAvatar`) |
+| `AvatarController.ts` | ✅ Núcleo **sin React**: compone el resto de controladores |
+| `AvatarModelLoader.ts` + `AssetManager.ts` | ✅ Unificados en `AssetManager.ts` (carga + caché + liberación) y `modelValidation.ts` (validación previa) |
+| `AnimationController`, `ExpressionController`, `VisemeController`, `BlinkController`, `BreathingController`, `GazeController`, `CameraController`, `LightingController`, `PerformanceController` | ✅ Uno por archivo y con nombre igual |
+| `EnvironmentController` | ✅ `EnvironmentController.tsx` (componente R3F) |
+| `AvatarErrorBoundary.tsx`, `types.ts` | ✅ |
+| (extra) | `avatarRegistry.ts` (registro), `engineStore.ts` (controles del Studio y telemetría), `resources.ts` |
 
-**Reparto de los 139 tests unitarios:** emotionAdvanced 46 · avatar3dLogic 19 · emotion 14 · privacy 12 · mockProvider 9 · glbAsset 7 · avatarRig 7 · components 7 · conversationEngine 7 · demoImmutability 6 · avatar3dComponents 5.
+Los controladores no importan React ni el DOM: se prueban en Node sin WebGL (41 tests) y podrán usarse en una PWA o en Capacitor.
 
-**Problemas de accesibilidad encontrados por axe en esta fase y corregidos:** el contraste del enlace «Avatar Lab · dev» en el tema claro y el de los chips activos del Lab.
+## §5. Carga de personajes
 
-## 13. Entrega
+- **GLB y GLTF:**
+  - en la app, GLB del propio origen;
+  - en el Studio, archivos locales `.glb` y `.gltf` autocontenidos.
+- **Soporte:** esqueletos, AnimationClips, morph targets, materiales PBR y texturas incrustadas (PNG, JPEG o WebP).
+- **Registro centralizado** (`avatarRegistry.ts`). Cada definición incluye:
+  - identificador, ruta, escala, posición y rotación;
+  - animaciones (por papel), mapeo de huesos, de expresiones y de visemas;
+  - cámara, iluminación, escenario, calidad (por defecto y máxima);
+  - fallback y licencia.
+- **Cualquier personaje compatible** se carga sin tocar la lógica:
+  - huesos con nombres de Mixamo o Blender (`autoBoneMap`);
+  - morphs con otros nombres o prefijos (`autoMorphMap`);
+  - clips con otros nombres (`inferAnimationRoles`).
 
-| Pedido | Ubicación |
+  Probado con modelos sintéticos sin morphs, sin huesos y con nombres ajenos.
+- **Carga diferida:** three.js va en un chunk aparte. `verify-build` comprueba que no se precarga.
+- **Fallback SVG:** se activa sin WebGL, con un modelo inexistente o inválido, con un error de render o al perder el contexto.
+
+## §6. Primer modelo de prueba
+
+- **Blender no está instalado**, así que no se ha podido generar un modelo con Python en Blender. Se mantiene el modelo **procedural provisional** (`npm run avatar:build`), que sí permite probar:
+  - cabeza, ojos (huesos), boca y mandíbula;
+  - parpadeo y respiración;
+  - 8 expresiones y 8 clips de conversación.
+- **No se ha descargado ningún modelo.** Recursos documentados en [AVATAR_ASSET_REPORT.md](AVATAR_ASSET_REPORT.md) §1 y §8.
+- La calidad artística definitiva queda para la Fase 02b. Hay una guía para el artista: [MODEL_CREATION_GUIDE.md](MODEL_CREATION_GUIDE.md).
+
+## §7. Sistema de animaciones
+
+| Estado | Implementación |
 |---|---|
-| Versión 0.2.0 | `package.json`, `APP_VERSION` |
-| AVATAR_LAB_GUIDE.md | raíz |
-| AVATAR_ASSET_REPORT.md | raíz |
-| JARVIS_REVIEW_0.2.md | este archivo |
-| Capturas del laboratorio | `review/0.2/screenshots/07…19` |
-| Capturas de Sofía en los estados | `review/0.2/screenshots/01…06` (idle, listening, thinking, speaking, error, depuración) |
-| Privacidad (demo solo lectura) | `review/0.2/screenshots/20` |
-| Registro de pruebas | `review/0.2/checks.txt` |
-| ROADMAP y CHANGELOG | actualizados |
-| ZIP | `TERAPH_0.2_REVIEW.zip` (junto a la carpeta del proyecto) |
+| IDLE | Clip base `idle_breathe` (respiración + micro-giros), parpadeo procedural, balanceo de cabeza en High y micro-sacádicos |
+| LISTENING | `listen_lean` (inclinación y ladeo) + **mirada orientada a la cámara** (85 %) |
+| THINKING | `think_look` + mirada «buscando» sin seguir al usuario |
+| SPEAKING | Visemas + mandíbula; `talk_gesture_a/b/c` alternados; mirada al usuario (60 %); expresión según la emoción |
+| ERROR | `concern_settle` (una vez, se mantiene); `reset()` vuelve a pose y cara neutras |
 
-## Archivos modificados (respecto a v0.1.2)
+- **Mezcla:** base normal + clip de estado aditivo con fundido cruzado de 0,35 s. Tras el fundido nunca hay dos clips de estado a la vez (comprobado en test).
+- **Amortiguación:** vidas medias de 0,22 s (expresión), 0,05 s (boca) y 0,35 s (cabeza).
+- El asentimiento es puntual y no interrumpe el clip de estado.
 
-63 archivos (+3.651 / −67), sin contar las capturas.
+## §8. Expresiones faciales
 
-- **Nuevos:**
-  - Motor 3D: `src/features/avatars/three/{ThreeAvatar, AvatarDebugOverlay, animationPlan, avatarDebugStore, blink, expressionDamping, gaze, hooks, quality, resources, visemeScheduler}`.
-  - Lab y servicios: `src/features/avatar-lab/AvatarLabPage.tsx`, `src/services/activity/index.ts`.
-  - Modelo: `scripts/avatar/build-sofia-placeholder.mjs`, `public/models/sofia.glb`.
-  - Tests y configuración: `src/tests/{avatar3dLogic, avatar3dComponents, glbAsset, demoImmutability}`, `e2e/avatar3d.spec.ts`, `tsconfig.test.json`.
-  - Documentación y registro: `AVATAR_LAB_GUIDE.md`, `AVATAR_ASSET_REPORT.md`, `review/0.2/*`.
-- **Modificados:**
-  - Avatares y sala: `AvatarEngine.tsx`, `ConversationRoomPage.tsx`, `ChatPanel.tsx`.
-  - Motor y estado: `useConversationEngine.ts`, `conversationStore.ts`, `dataControl.ts`, `settingsStore.ts`.
-  - Interfaz y rutas: `SettingsPage.tsx`, `Sidebar.tsx`, `router.tsx`.
-  - Configuración y tipos: `config/assistants.ts`, `core/types/assistant.ts`, `core/constants`.
-  - Build, pruebas y dependencias: `vite.config.ts`, `tsconfig.json`, `tsconfig.app.json`, `e2e/a11y.spec.ts`, `package.json`, `package-lock.json`.
+- **Control independiente por zonas:** cejas, párpados, ojos, mejillas, mandíbula, labios y sonrisa. En el Studio: «Control por zonas», canal a canal.
+- **Inclinación de cabeza** por emoción (capa aditiva).
+- **Integración con el sistema emocional existente:** `resolveExpression` → `expressionToBlendshapes`, el mismo pipeline que el SVG.
+- **Expresiones de referencia:** neutral, alegría/calidez, empatía, preocupación y reflexión, más calma, atención y seriedad.
+- **Intensidad 0–1:** emocional y global.
+- **Transiciones suaves**, con un test que comprueba que el primer fotograma no salta al valor final.
+- **Morphs inexistentes:** se ignoran sin error y se listan (test con un modelo sin morphs).
+- El reconocimiento emocional **no es un diagnóstico**; así lo indican el código y la app.
 
-**Dependencias nuevas:** `three@0.187.0`, `@react-three/fiber@9.8.2` y `@types/three@0.187.0` (desarrollo). No se actualizó ninguna existente.
+## §9. Visemas
+
+| Requisito | Estado |
+|---|---|
+| Secuencias temporizadas | ✅ `playTimeline([{viseme, start, end, weight}])` |
+| Intensidad de articulación | ✅ 0–1 (escala peso y mandíbula; test) |
+| Apertura de mandíbula | ✅ `VISEME_JAW` por visema |
+| Interpolación | ✅ Fundido de 60 ms por evento + amortiguación de la boca |
+| Silencio | ✅ `viseme_sil` y vuelta a silencio al acabar la secuencia |
+| Cancelación inmediata | ✅ `cancelSpeech()`: la boca se cierra en el siguiente fotograma, sin amortiguar (test) |
+| Adaptación a modelos | ✅ `visemeMap` + mapeo automático |
+| Demostraciones con `textToVisemes()` | ✅ En la sala y con «Hablar frase» en el Studio |
+| Interfaz para la voz futura | ✅ `AvatarController.playVisemeTimeline()` |
+
+**No hay sincronización con audio** y no se presenta como precisa. Lo indican la app, el Studio y la documentación.
+
+## §10. Cámara e iluminación
+
+- **Cámara:**
+  - primer plano, plano medio, plano americano y cuerpo completo, calculados con las **medidas reales** del modelo;
+  - rotación de inspección (±180°), elevación y zoom, con ratón o táctil;
+  - en vertical se aleja para que quepa el ancho.
+- **Luz:**
+  - principal, relleno, contraluz y ambiental;
+  - 4 esquemas: cálida, neutra, contraste y estudio;
+  - exposición ajustable;
+  - sombras suaves (PCF; three 0.187 retiró `PCFSoftShadowMap`, así que el suavizado se hace con `shadow.radius`).
+- **Reducción:**
+  - Low quita sombras y contraluz;
+  - Medium usa un mapa de sombras de 512 px.
+
+## §11. Entornos 3D
+
+- **Sistema de escenarios intercambiables** (`ENVIRONMENTS`): `none` y `consultation`. Cada especialista tendrá el suyo más adelante.
+- **Consulta provisional de Sofía:**
+  - paredes neutras, luz cálida (ventana y lámpara con luz puntual en High/Medium);
+  - butaca donde se sienta el busto, mesita, planta, estantería con libros, cuadro y alfombra;
+  - niebla para dar profundidad.
+- **Construcción:** solo geometrías básicas, sin texturas: unos 30 draw calls más que sin escenario en High (94 frente a 64) y 16 más en Low.
+- **Se puede desactivar:** «Sin escenario» deja ver el fondo 2D o transparente. En la sala es opcional (Configuración → «Escenario 3D», desactivado por defecto) y, si se activa, ocupa todo el escenario con bordes fundidos.
+
+## §12. TERAPH Avatar Studio
+
+**Ruta:** `/dev/avatar-studio`. **Deshabilitada en producción:**
+
+- la ruta solo existe con `import.meta.env.DEV`;
+- `verify-build` busca su rastro en `dist/` en cada `npm run check`.
+
+**Distribución:** paneles izquierdo (modelos y recursos), central (visor), derecho (propiedades) e inferior (animación, labios y métricas).
+
+| Funcionalidad | Estado |
+|---|---|
+| Seleccionar avatar · importar GLB local · inspeccionar huesos y morph targets | ✅ |
+| Reproducir, pausar y cambiar la velocidad | ✅ |
+| Estados · expresiones · intensidad · visemas manuales | ✅ |
+| Parpadeo · respiración · cámara · iluminación · color de fondo · cuadrícula · wireframe | ✅ (+ esqueleto) |
+| Calidad gráfica · comparar SVG y 3D · restablecer · exportar JSON | ✅ |
+| **Importación segura** | ✅ |
+
+Cómo se protege la importación:
+
+- validación previa (formato, versión, límites de tamaño y complejidad);
+- **rechazo de cualquier URI externa** y de extensiones sin decodificador;
+- un `LoadingManager` que bloquea URLs que no sean `data:`, `blob:` o del propio origen;
+- doble comprobación tras el parseo;
+- glTF no ejecuta código.
+
+El E2E verifica que la importación de un modelo malicioso **no hace ninguna petición de red**.
+
+## §13. Rendimiento
+
+Las tres calidades, el DPR limitado, la gestión de GPU, la pausa, la carga diferida, la pérdida de contexto, el movimiento reducido y el lienzo único están implementados. Detalle en [PERFORMANCE_REPORT.md](PERFORMANCE_REPORT.md).
+
+## §14. Panel de métricas
+
+Separa tres tipos de dato:
+
+- **Medido:** FPS, ms por fotograma, draw calls, triángulos renderizados, geometrías y texturas.
+- **Calculado del archivo:** tamaño, triángulos, huesos, morphs y clips.
+- **Estimado:** memoria de GPU.
+
+También muestra la animación actual, el estado, la expresión y el visema.
+
+**Mediciones reales:**
+
+- hechas en el equipo de desarrollo, una RTX 3060 de sobremesa (≈ 126–130 FPS a DPR 1);
+- etiquetadas como **no representativas** de un portátil medio o un móvil;
+- no se ha inventado ninguna cifra;
+- falta medir en esos dispositivos.
+
+## §15. Integración con TERAPH
+
+- `AvatarEngine` sigue siendo el punto de entrada.
+- **Configuración → «Tipo de avatar»:** Automático / 3D / 2D. La migración convierte el antiguo «3D desactivado» en 2D.
+- Sofía usa el 3D experimental; los otros cinco siguen en SVG (test y E2E).
+- Historial, navegación, configuración, temas y motor conversacional sin cambios.
+
+## §16. Preparación para móvil
+
+- El núcleo no usa APIs de escritorio.
+- Pointer Events (táctil) en el visor.
+- Cámara adaptada a formato vertical.
+- Decisión automática de 3D según WebGL2, núcleos, memoria y ahorro de datos.
+- Calidad Low.
+
+**La versión móvil no se ha desarrollado ni probado.**
+
+## §17. Pruebas
+
+| Pedido | Dónde |
+|---|---|
+| Carga de modelos | `engine.test.ts` (GLB real) · E2E del Studio |
+| Modelos inválidos | `engine.test.ts`: vacío, truncado, no glTF, glTF 1.0 · E2E «texto.glb» |
+| Fallback SVG | E2E «un fallo de carga cae al SVG y se recupera» · `avatar3dComponents.test.tsx` |
+| Cambio de estado | `engine.test.ts` · E2E sala y Studio |
+| Interpolación de expresiones | `engine.test.ts` |
+| Morph targets inexistentes | `engine.test.ts` (modelo sin morphs y modelo con nombres ajenos) |
+| Cancelación de animaciones y habla | `engine.test.ts` (`cancelSpeech`, `reset`, `dispose`, pausa) |
+| Liberación de recursos | `engine.test.ts` (AssetManager: `dispose` tras el margen, no en remontajes) · E2E «al salir de la sala se libera el lienzo» |
+| Pérdida del contexto WebGL | E2E con `WEBGL_lose_context` **real** |
+| Privacidad del historial | `privacy.test.ts` (12) · `demoImmutability.test.tsx` (6) · E2E demo |
+| Importación segura | `engine.test.ts` (URIs externas, extensiones, imágenes, límites) · E2E sin peticiones de red |
+| Studio inaccesible en producción | `scripts/verify-build.mjs` (en `npm run check`) |
+
+**Resultados:**
+
+| Prueba | Resultado |
+|---|---|
+| TypeScript | 0 errores |
+| ESLint | 0 errores y 0 avisos |
+| Prettier | OK |
+| Tests unitarios | **197/197** |
+| E2E | **54/54** (axe sin violaciones graves en todas las rutas, en tema claro y oscuro) |
+| Build | OK |
+| `verify-build` | OK |
+
+Registro completo en `review/0.2.2/checks.txt`.
+
+**No probado aquí:**
+
+- rendimiento en portátil medio y móvil;
+- calidad visual subjetiva;
+- sincronización con audio (no existe).
+
+## Errores encontrados y corregidos gracias a las pruebas
+
+1. **Bucle infinito de descargas** cuando un modelo fallaba: el error se borraba de la caché, React pedía una promesa nueva en cada render y nunca se llegaba al SVG. Ahora el fallo queda en caché y el reintento es explícito.
+2. Un servidor SPA devolvía `index.html` (200) para un modelo inexistente. Ahora se trata como «no encontrado».
+3. El reintento importaba `AssetManager`, y con él three.js, en **cada miniatura**. Ahora solo ocurre tras un fallo 3D, y `verify-build` lo vigila.
+4. Los `eyeLook*` contaban como «faltan» cuando la mirada va por huesos.
+5. El Studio borraba la telemetría en el doble montaje de StrictMode.
+6. El tamaño del modelo en el registro no coincidía con el archivo. Ahora hay un test.
+7. Faltaba contraste y foco de teclado en las listas con scroll del Studio (axe).
+
+## Entrega
+
+- `TERAPH_0.2_REVIEW.zip`: sin `node_modules`, `.git`, `dist`, secretos ni datos personales.
+- Capturas en `review/0.2.2/screenshots/`:
+  1. Avatar Studio
+  2. Sofía en reposo
+  3. Sofía hablando (consulta 3D)
+  4. Sofía escuchando
+  5. Panel de expresiones
+  6. Panel de iluminación
+  7. Rendimiento con wireframe, esqueleto y cuadrícula
+  8. Comparación SVG/3D
+- Etiqueta Git `v0.2.2` en `dev/0.2-engine`. `main` sigue en `v0.1.2` hasta que el usuario autorice la fusión.
 
 ## Limitaciones pendientes (honestas)
 
-1. **El modelo de Sofía es provisional y procedural**, sin la calidad artística pedida. Se necesita un artista 3D (`AVATAR_ASSET_REPORT.md` §6).
-2. **Sin LOD1/LOD2 ni texturas KTX2**: el modelo provisional no tiene texturas y la calidad Low reduce el render y el movimiento, no la malla.
-3. **glTF Validator de Khronos no ejecutado**: se valida cargando el GLB con `GLTFLoader` en los tests.
-4. **Labios no sincronizados con audio**: es una aproximación desde el texto (fase 04: visemas temporizados del motor de voz).
-5. **FPS en hardware real sin medir**: solo hay cifras de headless, no representativas.
-6. **Sin gestos de manos**: el modelo es un busto.
-7. **Avisos de consola de terceros:** `THREE.Clock` obsoleto (interno de React Three Fiber 9.8; no afecta) y, solo en la prueba de «fallo simulado», el error esperado de carga del GLB inexistente.
-8. Lo pendiente de 0.1.2 (detector de riesgo solo de cliente, sin prueba manual con lector de pantalla, E2E solo en Chrome, sin CI) sigue igual.
+- **El aspecto de Sofía es provisional** (geométrico; busto sin brazos ni piernas). Hace falta un artista 3D.
+- Sin LOD ni KTX2 (§6 de PERFORMANCE_REPORT).
+- Sin medición en portátil medio ni en móvil.
+- Los labios siguen el texto, no el audio.
+- R3F 9.8 emite un aviso de obsolescencia (`THREE.Clock`) que viene de la librería, no de TERAPH.
 
-**No se avanza a la siguiente fase sin autorización.**
+**No se ha avanzado hacia OpenAI ni se han creado los seis personajes definitivos.**

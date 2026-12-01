@@ -38,11 +38,22 @@ Cada fase empieza solo con autorización expresa, sobre todo si implica servicio
 - Guardado solo en el dispositivo; validación de datos y de nombres (sin títulos profesionales).
 - 155 tests unitarios y 48 E2E. Coste: 0 €.
 
-**Siguiente paso propuesto (requiere autorización): 0.2.2 — conversar con tus personajes** (sala con su nombre y aspecto, respuestas y protocolo del rol base, misma política de privacidad).
+## ✅ 0.2.2 — TERAPH 3D ENGINE
+
+- Motor modular: núcleo sin React (controladores) + capa R3F; registro de avatares; carga GLB/GLTF con validación y liberación de GPU.
+- Avatar Studio en `/dev/avatar-studio` (solo desarrollo), con importación local segura y métricas.
+- Cámara (4 encuadres), iluminación (4 esquemas), consulta 3D de Sofía opcional y Configuración Automático / 3D / 2D.
+- 197 tests unitarios y 54 E2E. Coste: 0 €.
+
+**Pendiente de decidir (con autorización):**
+- Fase 02b: el modelo definitivo de Sofía (artista 3D).
+- Conversar con los personajes del Estudio de personajes.
+- Fusionar las ramas en `main`.
 
 ## Fase 02b — Personaje definitivo de Sofía (requiere intervención humana)
 
-- Artista 3D con Blender (gratuito): concept, escultura, retopología, texturas, rig y los 41 shape keys y 8 acciones con los nombres exactos. Ver [AVATAR_ASSET_REPORT.md](AVATAR_ASSET_REPORT.md) §6.
+- Artista 3D con Blender (gratuito): concept, escultura, retopología, texturas, rig y los 41 shape keys y 8 acciones con los nombres exactos. Ver [MODEL_CREATION_GUIDE.md](MODEL_CREATION_GUIDE.md) y [AVATAR_ASSET_REPORT.md](AVATAR_ASSET_REPORT.md) §6.
+- Transcodificador KTX2 local (texturas comprimidas) y LOD1/LOD2.
 - LOD1 y LOD2, texturas KTX2 y validación con glTF Validator.
 - Medición de FPS en hardware real (portátil de referencia y móvil de gama media).
 - Sustitución: un archivo (`public/models/sofia.glb`) y `status: 'final'`. **El motor no cambia.**

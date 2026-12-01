@@ -13,21 +13,27 @@ const MemoryPage = lazy(() => import('@/features/memory/MemoryPage'))
 const SettingsPage = lazy(() => import('@/features/settings/SettingsPage'))
 const CharacterStudioPage = lazy(() => import('@/features/characters/CharacterStudioPage'))
 
-/** Avatar Lab: SOLO en desarrollo. En producción esta rama se elimina y no se genera su chunk. */
+/**
+ * Avatar Studio: SOLO en desarrollo. En producción `import.meta.env.DEV` es false, esta rama
+ * se elimina al compilar y no se genera su chunk (lo comprueba el E2E y la build).
+ */
 const devRoutes = import.meta.env.DEV
   ? [
       {
-        path: '/lab/avatares',
+        path: '/dev/avatar-studio',
         element: (() => {
-          const AvatarLabPage = lazy(() => import('@/features/avatar-lab/AvatarLabPage'))
-          return <AvatarLabPage />
+          const AvatarStudioPage = lazy(() => import('@/features/avatar-studio/AvatarStudioPage'))
+          return <AvatarStudioPage />
         })(),
       },
+      // Antiguo Avatar Lab (0.2.0) → Studio.
+      { path: '/lab/avatares', element: <Navigate to="/dev/avatar-studio" replace /> },
     ]
   : []
 
 export const router = createBrowserRouter([
   { path: '/', element: <WelcomePage /> },
+  ...devRoutes,
   {
     element: <DesktopLayout />,
     children: [
@@ -39,7 +45,6 @@ export const router = createBrowserRouter([
       { path: '/memoria', element: <MemoryPage /> },
       { path: '/configuracion', element: <SettingsPage /> },
       { path: '/personajes', element: <CharacterStudioPage /> },
-      ...devRoutes,
     ],
   },
   { path: '*', element: <Navigate to="/inicio" replace /> },

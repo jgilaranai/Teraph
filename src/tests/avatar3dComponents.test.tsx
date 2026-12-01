@@ -2,9 +2,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import { act, render, renderHook, screen } from '@testing-library/react'
 import { AvatarEngine } from '@/features/avatars/AvatarEngine'
-import { ThreeErrorBoundary } from '@/features/avatars/three/ThreeAvatar'
-import { usePageVisible } from '@/features/avatars/three/hooks'
-import { detectWebGL } from '@/features/avatars/three/resources'
+import { AvatarErrorBoundary as ThreeErrorBoundary } from '@/features/avatars/engine/AvatarErrorBoundary'
+import { usePageVisible } from '@/features/avatars/engine/hooks'
+import { detectWebGL } from '@/features/avatars/engine/resources'
 import { ASSISTANT_MAP } from '@/config/assistants'
 
 describe('Fallback automático al SVG', () => {

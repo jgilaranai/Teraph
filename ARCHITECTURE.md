@@ -157,40 +157,22 @@ interface AIProvider {
 - **Lip-sync:** el motor calcula `mouthOpen` (0 a 1) según las vocales de cada palabra. Con audio real se sustituirá por visemas o por la amplitud del audio, sin tocar la UI.
 - Todo se renderiza en el dispositivo, sin servidores de renderizado.
 
-## Motor 3D (0.2.0)
+## Motor 3D — TERAPH 3D ENGINE (0.2.2)
+
+Detalle completo en [ENGINE_ARCHITECTURE.md](ENGINE_ARCHITECTURE.md).
 
 ```
-AvatarEngine ──lazy()──► ThreeAvatar (chunk diferido: three + R3F, ~260 KB gzip)
-  │  SVG visible mientras carga ─┐                    │
-  │  y como fallback ◄───────────┴── ThreeErrorBoundary / sin WebGL / contexto perdido
-  ▼
- <Canvas alpha, dpr por calidad, frameloop 'never' con la pestaña oculta>
-   Lights (3 preajustes) · CameraRig (busto / primer plano) · DepthBokeh
-   AvatarModel ── useLoader(GLTFLoader) → SkeletonUtils.clone
-      por fotograma (useFrame):
-        1. AnimationMixer: idle_breathe (base) + capa ADITIVA por estado (animationPlan)
-        2. resolveExpression → expressionToBlendshapes  (rig/, expression.ts)
-        3. BlinkController · VisemeScheduler(textToVisemes)
-        4. dampValue por canal (boca 50 ms · expresión 220 ms) → morphTargetInfluences
-        5. Mirada: huesos LeftEye/RightEye + SaccadeController
-        6. Cabeza: capa aditiva amortiguada sobre la pose del mixer
-        7. FpsMeter + FpsGovernor (bajada automática de calidad)
-        8. Telemetría ~4 Hz → avatarDebugStore (Lab y ?avatarDebug=1)
-      al desmontar: disposeObject3D + useLoader.clear (R3F libera el contexto)
+AvatarEngine (fachada; decide SVG / 3D: preferencia auto/3D/2D + WebGL + modelo registrado)
+  └─lazy()─► AvatarRenderer (R3F, chunk diferido)
+               ├─ AssetManager (fetch mismo origen · validación · caché con referencias · dispose)
+               ├─ Lights / Environment3D / Camera
+               └─ AvatarController  ← núcleo SIN React (reutilizable en PWA / Capacitor, testeable en Node)
+                    Animation · Expression · Viseme · Blink · Breathing · Gaze
 ```
 
-- **Lógica pura testeable** (`features/avatars/three/`): `expressionDamping`, `blink`, `visemeScheduler`, `animationPlan`, `quality` (perfiles, `motionProfile`, `FpsGovernor`), `gaze`, `resources` (`detectWebGL`, `disposeObject3D`).
-- **Calidades:**
-
-  | Calidad | DPR máx. | Antialias | Profundidad | Movimiento |
-  |---|---|---|---|---|
-  | High | 2 | sí | sí | completo |
-  | Medium | 1,5 | sí | sí | sin balanceo |
-  | Low / movimiento reducido | 1 | no | no | solo parpadeo y labios |
-
+- **Registro de avatares** (`engine/avatarRegistry.ts`): un personaje = una `AvatarDefinition`. Hoy solo Sofía, con modelo **provisional**.
+- **Avatar Studio** (`features/avatar-studio`, ruta `/dev/avatar-studio`): solo con `import.meta.env.DEV`; `verify-build` comprueba que no llega a producción.
 - **Una sola escena 3D a la vez:** las miniaturas, tarjetas y el menú siempre usan SVG.
-- **Modelos:** `public/models/<id>.glb`. Hoy solo Sofía, y **provisional** (`AVATAR_ASSET_REPORT.md`). Para sustituirlo basta un archivo con los nombres exactos de `REQUIRED_MORPH_TARGETS` y `REQUIRED_CLIPS` (lo validan los tests).
-- **Avatar Lab** (`features/avatar-lab`), solo con `import.meta.env.DEV`: no llega a producción.
 
 ## Privacidad de las demos (0.2.0)
 

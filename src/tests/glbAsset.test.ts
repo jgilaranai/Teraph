@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import type * as THREE from 'three'
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { REQUIRED_MORPH_TARGETS } from '@/features/avatars/rig/blendshapes'
-import { REQUIRED_CLIPS } from '@/features/avatars/three/animationPlan'
+import { REQUIRED_CLIPS } from '@/features/avatars/engine/animationPlan'
 import { ASSISTANT_MAP } from '@/config/assistants'
 
 /**

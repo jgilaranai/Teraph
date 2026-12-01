@@ -26,8 +26,8 @@ import { STATE_LABELS } from '@/features/avatars/types'
 import { EMOTION_LABELS } from '@/services/emotion'
 import { useLayoutMode } from '@/layouts/responsive/useLayoutMode'
 import { useSessionStore } from '@/stores/sessionStore'
-import { AvatarDebugOverlay } from '@/features/avatars/three/AvatarDebugOverlay'
-import { usePrefersReducedMotion } from '@/features/avatars/three/hooks'
+import { AvatarDebugOverlay } from '@/features/avatars/engine/AvatarDebugOverlay'
+import { usePrefersReducedMotion } from '@/features/avatars/engine/hooks'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useUIStore } from '@/stores/uiStore'
 import { ChatPanel, type ChatPanelHandle } from './ChatPanel'
@@ -80,6 +80,7 @@ function Room({
   const chatRef = useRef<ChatPanelHandle>(null)
   const [fullscreen, setFullscreen] = useState(false)
   const [switcherOpen, setSwitcherOpen] = useState(false)
+  const [rendererKind, setRendererKind] = useState<'three' | 'svg'>('svg')
   const consumed = useRef(false)
   const prefersReducedMotion = usePrefersReducedMotion()
   // Modo de depuración del avatar: /sala/:id?avatarDebug=1
@@ -201,16 +202,23 @@ function Room({
             emotionIntensity={emotionIntensity * (settings.emotionStrength === 'subtle' ? 0.75 : 1)}
             reactionId={reactionId}
             quality={settings.reduceMotion ? 'low' : settings.animationQuality}
-            renderer={settings.avatar3D ? 'three' : 'svg'}
+            renderer={settings.avatarRenderer}
+            environment={settings.avatarScene3D ? 'consultation' : 'none'}
+            onRendererChange={setRendererKind}
             speech={subtitle}
             reducedMotion={settings.reduceMotion || prefersReducedMotion}
             debug={avatarDebug}
-            className={cx(
-              'aspect-[400/460] max-w-full [mask-image:linear-gradient(to_bottom,black_78%,transparent_100%)]',
-              avatarHeight,
-            )}
+            className={
+              settings.avatarScene3D && rendererKind === 'three'
+                ? // Con escenario 3D el lienzo ocupa todo el escenario y se funde arriba y abajo.
+                  'h-full w-full [mask-image:linear-gradient(to_bottom,transparent_0%,black_10%,black_82%,transparent_100%)]'
+                : cx(
+                    'aspect-[400/460] max-w-full [mask-image:linear-gradient(to_bottom,black_78%,transparent_100%)]',
+                    avatarHeight,
+                  )
+            }
           />
-          {settings.avatar3D && a.avatar.model?.status === 'placeholder' && (
+          {rendererKind === 'three' && a.avatar.model?.status === 'placeholder' && (
             <span
               className="absolute bottom-3 left-4 rounded-full bg-black/40 px-2.5 py-1 text-[11px] font-medium text-white/85 backdrop-blur"
               title="Modelo 3D provisional para validar el motor. No es el diseño definitivo."

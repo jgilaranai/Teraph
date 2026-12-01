@@ -1,14 +1,17 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import type { AnimationQuality, AssistantConfig, AvatarEmotion, AvatarRendererKind, AvatarState } from '@/core/types'
 import { SvgAvatar } from './SvgAvatar'
 import type { AvatarRendererProps } from './types'
 import { SVG_CAPABILITIES, THREE_CAPABILITIES } from './types'
-import { detectWebGL } from './three/resources'
-import { useAvatarDebugStore } from './three/avatarDebugStore'
+import { detectWebGL } from './engine/resources'
+import { useEngineStore } from './engine/engineStore'
+import { getAvatarDefinition } from './engine/avatarRegistry'
+import { chooseRenderer, readDeviceCapabilities, type RendererPreference } from './engine/PerformanceController'
+import type { AvatarDefinition, EnvironmentId } from './engine/types'
 
-/** El motor 3D (Three.js + R3F, ~1 MB) solo se descarga cuando se usa. */
-const ThreeAvatar = lazy(() => import('./three/ThreeAvatar'))
+/** El motor 3D (Three.js + R3F) solo se descarga cuando se usa. */
+const AvatarRenderer = lazy(() => import('./engine/AvatarRenderer'))
 
 export interface AvatarEngineProps {
   assistant: AssistantConfig
@@ -23,14 +26,23 @@ export interface AvatarEngineProps {
   framing?: AvatarRendererProps['framing']
   /** Efectos visuales de estado (halo, ondas, anillos). */
   showStateFx?: boolean
-  /** Renderizador preferido. 'three' cae automáticamente a 'svg' si no es posible. */
-  renderer?: AvatarRendererKind
+  /**
+   * Renderizador preferido: 'svg', 'three' (lo intenta y cae a SVG si falla) o 'auto'
+   * (3D solo si el equipo lo soporta bien).
+   */
+  renderer?: AvatarRendererKind | 'auto'
   /** Texto que está diciendo el avatar (visemas aproximados en 3D). */
   speech?: string
   /** Movimiento reducido (preferencia del sistema o del usuario). */
   reducedMotion?: boolean
-  /** Avatar Lab: lee sus controles. */
-  lab?: boolean
+  /** Avatar Studio: lee sus controles. */
+  studio?: boolean
+  /** Definición 3D explícita (modelos importados en el Studio). */
+  definition?: AvatarDefinition
+  /** Escenario 3D (por defecto ninguno: se ve el entorno 2D de la app). */
+  environment?: EnvironmentId
+  /** Avisa de qué renderizador se está usando realmente (tras la decisión automática o un fallback). */
+  onRendererChange?: (kind: 'three' | 'svg') => void
   /** Publica telemetría para el modo de depuración. */
   debug?: boolean
   className?: string
@@ -45,13 +57,17 @@ export function getAvatarCapabilities(kind: AvatarRendererKind) {
 
 /** ¿Se puede usar el 3D para este especialista en este contexto? (puro, testeable) */
 export function canUseThree(opts: {
-  renderer: AvatarRendererKind
+  renderer: RendererPreference
   decorative: boolean
   hasModel: boolean
-  webgl: string | null
+  webgl: 'webgl2' | 'webgl' | null
   failed: boolean
+  cores?: number
+  memoryGb?: number
+  saveData?: boolean
 }): boolean {
-  return opts.renderer === 'three' && !opts.decorative && opts.hasModel && !!opts.webgl && !opts.failed
+  if (opts.decorative || !opts.hasModel || opts.failed) return false
+  return chooseRenderer(opts.renderer, opts) === 'three'
 }
 
 /**
@@ -74,36 +90,52 @@ export function AvatarEngine({
   renderer = 'svg',
   speech,
   reducedMotion = false,
-  lab = false,
+  studio = false,
+  definition,
+  environment,
+  onRendererChange,
   debug = false,
   className = '',
 }: AvatarEngineProps) {
   const [failure, setFailure] = useState<{ assistant: string; reason: string } | null>(null)
   const failed = failure?.assistant === assistant.id
   const use3D = canUseThree({
+    ...(renderer === 'svg' ? { webgl: null } : readDeviceCapabilities(webglSupport())),
     renderer,
     decorative: !showStateFx,
-    hasModel: !!assistant.avatar.model,
-    webgl: renderer === 'three' ? webglSupport() : null,
+    hasModel: !!definition || (!!assistant.avatar.model && !!getAvatarDefinition(assistant.id)),
     failed,
   })
   const onFallback = useCallback((reason: string) => setFailure({ assistant: assistant.id, reason }), [assistant.id])
-  const [readyFor, setReadyFor] = useState<string | null>(null)
-  const ready3D = use3D && readyFor === assistant.id
-  const onReady = useCallback(() => setReadyFor(assistant.id), [assistant.id])
-
-  // Reintentar cuando cambian las condiciones (p. ej. el Lab desactiva el error simulado).
-  const simulateError = useAvatarDebugStore((s) => lab && s.lab.simulateLoadError)
   useEffect(() => {
-    if (!simulateError) setFailure(null)
-  }, [simulateError, renderer])
+    onRendererChange?.(use3D ? 'three' : 'svg')
+  }, [use3D, onRendererChange])
+
+  const readyKey = `${assistant.id}:${definition?.model.url ?? ''}`
+  const [readyFor, setReadyFor] = useState<string | null>(null)
+  const ready3D = use3D && readyFor === readyKey
+  const onReady = useCallback(() => setReadyFor(readyKey), [readyKey])
+
+  // Reintentar cuando cambian las condiciones (el Studio desactiva el error simulado, cambia de modelo…).
+  const simulateError = useEngineStore((s) => studio && s.studio.simulateLoadError)
+  const modelKey = definition?.model.url
+  const failureRef = useRef(failure)
+  failureRef.current = failure
+  useEffect(() => {
+    if (simulateError || !failureRef.current) return
+    setFailure(null)
+    // Reintento explícito: se olvidan las cargas fallidas (quedan en caché a propósito para no
+    // reintentar en bucle). Solo se importa si hubo un fallo 3D: así las miniaturas nunca
+    // descargan three.js.
+    void import('./engine/AssetManager').then((m) => m.assetManager.clearFailed())
+  }, [simulateError, renderer, modelKey])
 
   useEffect(() => {
     if (debug && !use3D)
-      useAvatarDebugStore.getState().publish({
+      useEngineStore.getState().publish({
         renderer: 'svg',
         fallbackReason:
-          renderer === 'three'
+          renderer !== 'svg'
             ? (failure?.reason ?? (webglSupport() ? 'Sin modelo 3D para este personaje' : 'WebGL no disponible'))
             : null,
         state,
@@ -130,14 +162,16 @@ export function AvatarEngine({
       <div className="relative z-10 h-full w-full">
         {use3D && (
           <Suspense fallback={null}>
-            <ThreeAvatar
+            <AvatarRenderer
               {...rendererProps}
               speech={speech}
               reducedMotion={reducedMotion}
               onFallback={onFallback}
               onReady={onReady}
-              lab={lab}
+              studio={studio}
               debug={debug}
+              definition={definition}
+              environment={environment}
             />
           </Suspense>
         )}

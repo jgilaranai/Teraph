@@ -18,8 +18,10 @@ export interface SettingsState {
   fontScale: number
   highContrast: boolean
   subtitles: boolean
-  /** Avatar 3D en la sala cuando el especialista tiene modelo (hoy: Sofía, prototipo). */
-  avatar3D: boolean
+  /** Avatar en la sala: 2D, 3D o automático según el equipo (3D solo si el especialista tiene modelo: hoy, Sofía). */
+  avatarRenderer: 'auto' | 'three' | 'svg'
+  /** Escenario 3D del especialista (consulta de Sofía) en lugar del fondo 2D. */
+  avatarScene3D: boolean
   // Expresiones emocionales del avatar
   emotionalExpressions: boolean
   emotionStrength: 'subtle' | 'normal'
@@ -45,7 +47,8 @@ export const DEFAULT_SETTINGS: SettingsValues = {
   fontScale: 1,
   highContrast: false,
   subtitles: true,
-  avatar3D: true,
+  avatarRenderer: 'auto',
+  avatarScene3D: false,
   emotionalExpressions: true,
   emotionStrength: 'subtle',
   showEmotionLabel: true,
@@ -62,11 +65,16 @@ export const useSettingsStore = create<SettingsState>()(
     {
       name: 'settings',
       storage: persistStorage,
-      version: 2,
+      version: 3,
       // v1 → v2: se elimina demoMode (no existe IA real que activar mientras solo haya MockAIProvider).
+      // v2 → v3: avatar3D (sí/no) pasa a avatarRenderer (auto/3D/2D).
       migrate: (persisted) => {
-        const { demoMode: _demoMode, ...rest } = (persisted ?? {}) as Partial<SettingsValues> & { demoMode?: boolean }
-        return rest as SettingsValues
+        const {
+          demoMode: _demoMode,
+          avatar3D,
+          ...rest
+        } = (persisted ?? {}) as Partial<SettingsValues> & { demoMode?: boolean; avatar3D?: boolean }
+        return { ...rest, ...(avatar3D === false ? { avatarRenderer: 'svg' } : {}) } as SettingsValues
       },
     },
   ),

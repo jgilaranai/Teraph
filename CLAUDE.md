@@ -2,7 +2,7 @@
 
 ## Comandos
 - `npm run dev`: servidor de desarrollo (puerto 5200; si está ocupado, Vite usa el siguiente).
-- `npm run check`: typecheck + lint + formato + tests + build. **Obligatorio antes de cerrar una fase.**
+- `npm run check`: typecheck + lint + formato + tests + build + `verify-build` (Studio fuera de producción, three.js en diferido). **Obligatorio antes de cerrar una fase.**
 - `npm run test:e2e`: Playwright + axe con el Chrome local (puerto 5300, `--bypass-lock`).
 - `npm run lint:setup`: instala ESLint aislado en `tools/lint` (una vez).
 - Node requerido: `^22.22.0 || ^24.0.0 || >=26.0.0`.
@@ -21,9 +21,11 @@
 - Nuevo especialista → `src/config/assistants.ts` (incluido `sensitiveDomain` y `expressiveness`) + banco en `src/services/ai/mockResponses.ts`.
 - Nuevo proveedor de IA → implementar `AIProvider` (`src/core/interfaces/AIProvider.ts`) y registrarlo en `src/services/ai/index.ts`.
 - Nueva capacidad de plataforma → interfaz en `src/core/interfaces/platform.ts` e implementación en `src/platform/web`.
-- Avatares → `AvatarEngine.tsx` decide SVG o 3D (`canUseThree`). Motor 3D en `features/avatars/three/` (lógica pura separada de `ThreeAvatar.tsx`). Estado facial común en `expression.ts`; mapeo 3D en `rig/`.
-- Modelos 3D → `public/models/<id>.glb` con los nombres exactos de `REQUIRED_MORPH_TARGETS` y `REQUIRED_CLIPS` (lo valida `glbAsset.test.ts`). El de Sofía es **provisional**: nunca presentarlo como definitivo. Regenerarlo con `npm run avatar:build`.
-- Avatar Lab → `features/avatar-lab/`, solo con `import.meta.env.DEV`.
+- Avatares → `AvatarEngine.tsx` decide SVG o 3D (`canUseThree` + `chooseRenderer`: auto/3D/2D). Motor en `features/avatars/engine/` (ver ENGINE_ARCHITECTURE.md): los controladores **no importan React**; solo `AvatarRenderer.tsx`, `EnvironmentController.tsx` y `AvatarErrorBoundary.tsx` son componentes. Estado facial común en `expression.ts`; mapeo 3D en `rig/`.
+- Nuevo personaje 3D → `AvatarDefinition` en `engine/avatarRegistry.ts` (el motor no cambia). Guía para artistas: MODEL_CREATION_GUIDE.md.
+- Cargar modelos solo con `AssetManager` (valida, bloquea URLs externas, cuenta referencias y libera GPU). Un fallo de carga queda en caché a propósito: reintentar solo con `clearFailed()`.
+- Modelos 3D → `public/models/<id>.glb` con los nombres exactos de `REQUIRED_MORPH_TARGETS` y `REQUIRED_CLIPS` (lo valida `glbAsset.test.ts`). El de Sofía es **provisional**: nunca presentarlo como definitivo. Regenerarlo con `npm run avatar:build` (y actualizar `sizeBytes` en el registro).
+- Avatar Studio → `features/avatar-studio/`, ruta `/dev/avatar-studio`, solo con `import.meta.env.DEV` (fuera del layout).
 - Personajes del usuario → `features/characters/` (catálogo y reglas en `characterOptions.ts`) + `stores/characterStore.ts`. Un personaje siempre hereda el protocolo y la privacidad de su rol base.
 - Nunca más de una escena 3D a la vez: las miniaturas y tarjetas siempre en SVG.
 - Colores, radios, sombras y animaciones → tokens en `src/styles/index.css` (`@theme`). Mantener contraste ≥ 4,5:1 (lo vigila el E2E de axe).

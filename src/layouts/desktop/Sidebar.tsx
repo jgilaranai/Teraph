@@ -75,8 +75,8 @@ export function Sidebar() {
         ))}
         {import.meta.env.DEV && (
           <NavLink
-            to="/lab/avatares"
-            title={collapsed ? 'Avatar Lab (desarrollo)' : undefined}
+            to="/dev/avatar-studio"
+            title={collapsed ? 'Avatar Studio (desarrollo)' : undefined}
             className={({ isActive }) =>
               cx(
                 'flex h-9 items-center gap-3 rounded-xl px-3 text-[13px] font-medium',
@@ -86,7 +86,7 @@ export function Sidebar() {
             }
           >
             <FlaskConical className="relative size-[18px] shrink-0" aria-hidden />
-            {!collapsed && <span>Avatar Lab · dev</span>}
+            {!collapsed && <span>Avatar Studio · dev</span>}
           </NavLink>
         )}
       </nav>

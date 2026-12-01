@@ -1,4 +1,4 @@
-import { useAvatarDebugStore } from './avatarDebugStore'
+import { useAvatarDebugStore } from './engineStore'
 
 /**
  * Modo de depuración del avatar: visema activo, apertura de boca, estado, emoción,

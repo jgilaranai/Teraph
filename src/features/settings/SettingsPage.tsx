@@ -175,10 +175,25 @@ export default function SettingsPage() {
 
         <Section icon={<Gauge />} title="Avatares y animaciones">
           <Field
-            label="Avatar 3D (prototipo)"
-            hint="Muestra a Sofía en 3D en la sala (modelo provisional). Se renderiza en tu dispositivo; si no hay WebGL, se usa el avatar 2D."
+            label="Tipo de avatar"
+            hint="Automático usa el 3D experimental de Sofía solo si tu equipo lo soporta bien (modelo provisional). Se renderiza en tu dispositivo; si algo falla, se usa el avatar 2D."
           >
-            <Switch label="Avatar 3D" checked={s.avatar3D} onChange={(v) => s.set('avatar3D', v)} />
+            <Segmented
+              label="Tipo de avatar"
+              value={s.avatarRenderer}
+              onChange={(v) => s.set('avatarRenderer', v)}
+              options={[
+                { value: 'auto', label: 'Automático' },
+                { value: 'three', label: '3D' },
+                { value: 'svg', label: '2D' },
+              ]}
+            />
+          </Field>
+          <Field
+            label="Escenario 3D (experimental)"
+            hint="Muestra la consulta 3D de Sofía en lugar del fondo 2D. Consume más recursos."
+          >
+            <Switch label="Escenario 3D" checked={s.avatarScene3D} onChange={(v) => s.set('avatarScene3D', v)} />
           </Field>
           <Field
             label="Calidad"

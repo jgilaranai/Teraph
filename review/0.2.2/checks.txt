@@ -1,0 +1,161 @@
+TERAPH Desktop 0.2.2 — TERAPH 3D ENGINE · Registro de comprobaciones
+Fecha: 2026-12-01 · Node v26.13.1 · npm 11.20.0
+Rutas de usuario anonimizadas como <usuario>.
+
+════════ npm run check (typecheck · lint · prettier · tests · build · verify-build) ════════
+
+> teraph@0.2.2 check
+> npm run typecheck && npm run lint && npm run format:check && npm test && npm run build && node scripts/verify-build.mjs
+
+
+> teraph@0.2.2 typecheck
+> tsc -b --noEmit
+
+
+> teraph@0.2.2 lint
+> node tools/lint/node_modules/eslint/bin/eslint.js -c tools/lint/eslint.config.js --max-warnings=0 src e2e vite.config.ts playwright.config.ts
+
+
+> teraph@0.2.2 format:check
+> prettier --check .
+
+Checking formatting...
+All matched files use Prettier code style!
+
+> teraph@0.2.2 test
+> node scripts/run-tests.mjs
+
+
+ RUN  v5.1.2 <usuario>/Desktop/CLAUDE/Teraph
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Not implemented: Window's scrollTo() method
+
+ Test Files  13 passed (13)
+      Tests  197 passed (197)
+   Start at  02:03:06
+   Duration  5.58s (environment 36%, tests 35%, import 17%, setup 9%, transform 3%, worker 1%)
+
+
+> teraph@0.2.2 build
+> tsc -b && vite build
+
+vite v8.4.0 building client environment for production...
+transforming...
+✓ 2777 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                              1.09 kB │ gzip:   0.48 kB
+dist/assets/inter-vietnamese-wght-normal-CBcvBZtf.woff2     10.25 kB
+dist/assets/inter-greek-ext-wght-normal-DlzME5K_.woff2      11.23 kB
+dist/assets/inter-cyrillic-wght-normal-DqGufNeO.woff2       18.74 kB
+dist/assets/inter-greek-wght-normal-CkhJZR-_.woff2          18.99 kB
+dist/assets/inter-cyrillic-ext-wght-normal-BOeWTOD4.woff2   25.96 kB
+dist/assets/inter-latin-wght-normal-Dx4kXJAl.woff2          48.25 kB
+dist/assets/inter-latin-ext-wght-normal-DO1Apj_S.woff2      85.06 kB
+dist/assets/index-Dea0TwYK.css                              54.24 kB │ gzip:  10.55 kB
+dist/assets/format-BqD0Nwsb.js                               0.58 kB │ gzip:   0.35 kB
+dist/assets/hooks-C0-zeAfL.js                                0.60 kB │ gzip:   0.31 kB
+dist/assets/SpecialistsPage-Bvi-SR0P.js                      0.60 kB │ gzip:   0.41 kB
+dist/assets/memoryStore-BEuItEth.js                          0.77 kB │ gzip:   0.36 kB
+dist/assets/rolldown-runtime-BLXQ4ufn.js                     0.77 kB │ gzip:   0.44 kB
+dist/assets/blendshapes-BvJpCC3A.js                          2.22 kB │ gzip:   0.89 kB
+dist/assets/demoData-BR7Bqb50.js                             3.12 kB │ gzip:   1.52 kB
+dist/assets/AssistantCard-CiYk7Jge.js                        3.14 kB │ gzip:   1.33 kB
+dist/assets/conversationStore-DI4L_h8z.js                    3.19 kB │ gzip:   1.32 kB
+dist/assets/EnvironmentScene-CV695Paw.js                     3.23 kB │ gzip:   1.29 kB
+dist/assets/WelcomePage-D_aZ5Z-f.js                          3.25 kB │ gzip:   1.36 kB
+dist/assets/SpecialistProfilePage-DmS0YT14.js                4.52 kB │ gzip:   1.59 kB
+dist/assets/HistoryPage-BFiy7Ess.js                          4.90 kB │ gzip:   2.16 kB
+dist/assets/MemoryPage-DZ_EWeCr.js                           5.62 kB │ gzip:   2.10 kB
+dist/assets/HomePage-B8pkx0cg.js                             6.63 kB │ gzip:   2.45 kB
+dist/assets/characterStore-BHPwpeth.js                       6.79 kB │ gzip:   2.87 kB
+dist/assets/mockResponses-DkDkWJi8.js                        8.84 kB │ gzip:   4.09 kB
+dist/assets/activity-BcaECnrr.js                             9.17 kB │ gzip:   4.29 kB
+dist/assets/SettingsPage-BsL2e5bG.js                        13.13 kB │ gzip:   4.46 kB
+dist/assets/CharacterStudioPage-DIPFwY2T.js                 14.34 kB │ gzip:   4.78 kB
+dist/assets/ui-BGoqrBgH.js                                  17.42 kB │ gzip:   6.66 kB
+dist/assets/vendor-D8uAwvqs.js                              21.89 kB │ gzip:   8.29 kB
+dist/assets/ConversationRoomPage-C6YE21Pq.js                31.42 kB │ gzip:  10.51 kB
+dist/assets/index-BUQlXbbH.js                               41.09 kB │ gzip:  14.93 kB
+dist/assets/motion-n4AgdqM9.js                             169.96 kB │ gzip:  57.48 kB
+dist/assets/react-DOeroC9a.js                              306.64 kB │ gzip:  96.64 kB
+dist/assets/AssetManager-DIgCESfB.js                       462.85 kB │ gzip: 125.02 kB
+dist/assets/AvatarRenderer-BjkdOymX.js                     566.32 kB │ gzip: 152.83 kB
+
+✓ built in 842ms
+✓ verify-build: 39 archivos; Avatar Studio ausente; three.js fuera de la carga inicial.
+
+════════ npm run test:e2e (Playwright + axe, Chrome local) ════════
+
+> teraph@0.2.2 test:e2e
+> playwright test
+
+
+Running 54 tests using 1 worker
+
+  ok  1 [chrome] › e2e\a11y.spec.ts:25:7 › Accesibilidad · tema oscuro › Bienvenida (4.5s)
+  ok  2 [chrome] › e2e\a11y.spec.ts:25:7 › Accesibilidad · tema oscuro › Inicio (4.8s)
+  ok  3 [chrome] › e2e\a11y.spec.ts:25:7 › Accesibilidad · tema oscuro › Especialistas (4.6s)
+  ok  4 [chrome] › e2e\a11y.spec.ts:25:7 › Accesibilidad · tema oscuro › Perfil (4.4s)
+  ok  5 [chrome] › e2e\a11y.spec.ts:25:7 › Accesibilidad · tema oscuro › Sala (4.4s)
+  ok  6 [chrome] › e2e\a11y.spec.ts:25:7 › Accesibilidad · tema oscuro › Historial (4.4s)
+  ok  7 [chrome] › e2e\a11y.spec.ts:25:7 › Accesibilidad · tema oscuro › Memoria (4.4s)
+  ok  8 [chrome] › e2e\a11y.spec.ts:25:7 › Accesibilidad · tema oscuro › Configuración (4.5s)
+  ok  9 [chrome] › e2e\a11y.spec.ts:25:7 › Accesibilidad · tema oscuro › Estudio de personajes (4.9s)
+  ok 10 [chrome] › e2e\a11y.spec.ts:25:7 › Accesibilidad · tema oscuro › Avatar Studio (dev) (4.8s)
+  ok 11 [chrome] › e2e\a11y.spec.ts:25:7 › Accesibilidad · tema oscuro › Sala con Sofía 3D (4.4s)
+  ok 12 [chrome] › e2e\a11y.spec.ts:25:7 › Accesibilidad · tema claro › Bienvenida (4.2s)
+  ok 13 [chrome] › e2e\a11y.spec.ts:25:7 › Accesibilidad · tema claro › Inicio (4.6s)
+  ok 14 [chrome] › e2e\a11y.spec.ts:25:7 › Accesibilidad · tema claro › Especialistas (4.3s)
+  ok 15 [chrome] › e2e\a11y.spec.ts:25:7 › Accesibilidad · tema claro › Perfil (4.3s)
+  ok 16 [chrome] › e2e\a11y.spec.ts:25:7 › Accesibilidad · tema claro › Sala (4.3s)
+  ok 17 [chrome] › e2e\a11y.spec.ts:25:7 › Accesibilidad · tema claro › Historial (4.4s)
+  ok 18 [chrome] › e2e\a11y.spec.ts:25:7 › Accesibilidad · tema claro › Memoria (4.4s)
+  ok 19 [chrome] › e2e\a11y.spec.ts:25:7 › Accesibilidad · tema claro › Configuración (4.4s)
+  ok 20 [chrome] › e2e\a11y.spec.ts:25:7 › Accesibilidad · tema claro › Estudio de personajes (4.9s)
+  ok 21 [chrome] › e2e\a11y.spec.ts:25:7 › Accesibilidad · tema claro › Avatar Studio (dev) (4.8s)
+  ok 22 [chrome] › e2e\a11y.spec.ts:25:7 › Accesibilidad · tema claro › Sala con Sofía 3D (4.4s)
+  ok 23 [chrome] › e2e\avatar3d.spec.ts:8:3 › Privacidad · conversaciones de demostración › continuar una demo de Sofía crea una conversación nueva temporal y no toca la demo (2.3s)
+  ok 24 [chrome] › e2e\avatar3d.spec.ts:46:3 › Avatar 3D en la sala › Sofía se muestra en 3D con un único lienzo WebGL (1.3s)
+  ok 25 [chrome] › e2e\avatar3d.spec.ts:55:3 › Avatar 3D en la sala › al salir de la sala se libera el lienzo WebGL (1.9s)
+  ok 26 [chrome] › e2e\avatar3d.spec.ts:64:3 › Avatar 3D en la sala › los especialistas sin modelo siguen en SVG (856ms)
+  ok 27 [chrome] › e2e\avatar3d.spec.ts:71:3 › Avatar 3D en la sala › elegir «2D» en Configuración vuelve al SVG (y quita el aviso de prototipo) (1.6s)
+  ok 28 [chrome] › e2e\avatar3d.spec.ts:81:3 › Avatar 3D en la sala › escenario 3D opcional: la consulta de Sofía se dibuja en el lienzo (1.9s)
+  ok 29 [chrome] › e2e\avatar3d.spec.ts:91:3 › Avatar 3D en la sala › los estados de la conversación llegan al modelo 3D (modo depuración) (6.0s)
+  ok 30 [chrome] › e2e\avatar3d.spec.ts:114:3 › Avatar Studio (solo desarrollo) › inspecciona huesos, morph targets y animaciones del modelo (1.6s)
+  ok 31 [chrome] › e2e\avatar3d.spec.ts:123:3 › Avatar Studio (solo desarrollo) › estados, expresiones y visemas controlan el motor (2.1s)
+  ok 32 [chrome] › e2e\avatar3d.spec.ts:136:3 › Avatar Studio (solo desarrollo) › reproducir, pausar y cambiar la velocidad de un clip (2.2s)
+  ok 33 [chrome] › e2e\avatar3d.spec.ts:146:3 › Avatar Studio (solo desarrollo) › cámara, luz, escenario, cuadrícula y wireframe sin errores (3.0s)
+  ok 34 [chrome] › e2e\avatar3d.spec.ts:160:3 › Avatar Studio (solo desarrollo) › importa un GLB local válido y lo inspecciona (1.9s)
+  ok 35 [chrome] › e2e\avatar3d.spec.ts:171:3 › Avatar Studio (solo desarrollo) › rechaza un modelo con recursos externos sin hacer peticiones de red (1.4s)
+  ok 36 [chrome] › e2e\avatar3d.spec.ts:196:3 › Avatar Studio (solo desarrollo) › un fallo de carga cae al SVG y se recupera (1.6s)
+  ok 37 [chrome] › e2e\avatar3d.spec.ts:204:3 › Avatar Studio (solo desarrollo) › una pérdida real del contexto WebGL cae al SVG sin romper la página (1.2s)
+  ok 38 [chrome] › e2e\avatar3d.spec.ts:210:3 › Avatar Studio (solo desarrollo) › calidad Low limita la resolución y comparar SVG/3D mantiene un solo lienzo (2.0s)
+  ok 39 [chrome] › e2e\avatar3d.spec.ts:218:3 › Avatar Studio (solo desarrollo) › exporta la configuración del avatar en JSON (1.6s)
+  ok 40 [chrome] › e2e\avatar3d.spec.ts:228:3 › Avatar Studio (solo desarrollo) › el antiguo Avatar Lab redirige al Studio (1.0s)
+  ok 41 [chrome] › e2e\characters.spec.ts:4:3 › Estudio de personajes › crear, recargar (persistencia local), editar y eliminar un personaje (3.0s)
+  ok 42 [chrome] › e2e\characters.spec.ts:37:3 › Estudio de personajes › la vista previa nunca carga el 3D (ni el modelo provisional de Sofía) (1.1s)
+  ok 43 [chrome] › e2e\flows.spec.ts:4:3 › Flujos principales › bienvenida → inicio → seis especialistas (1.7s)
+  ok 44 [chrome] › e2e\flows.spec.ts:12:3 › Flujos principales › conversación completa: respuesta simulada identificada y avatar de vuelta a «En espera» (5.1s)
+  ok 45 [chrome] › e2e\flows.spec.ts:27:3 › Flujos principales › detener una respuesta la marca como interrumpida (2.4s)
+  ok 46 [chrome] › e2e\flows.spec.ts:38:3 › Flujos principales › el micrófono está identificado como simulado (886ms)
+  ok 47 [chrome] › e2e\flows.spec.ts:44:3 › Flujos principales › las conversaciones con Sofía se marcan como temporales (1.0s)
+  ok 48 [chrome] › e2e\flows.spec.ts:49:3 › Flujos principales › un mensaje de riesgo muestra los recursos de ayuda (112 y 024) (1.2s)
+  ok 49 [chrome] › e2e\flows.spec.ts:60:3 › Flujos principales › historial: buscar y eliminar con confirmación (2.2s)
+  ok 50 [chrome] › e2e\flows.spec.ts:73:3 › Privacidad › desactivar el historial borra lo guardado y no reaparece al recargar (2.7s)
+  ok 51 [chrome] › e2e\flows.spec.ts:97:3 › Privacidad › «Eliminar todos los datos» deja el almacenamiento de TERAPH vacío (1.2s)
+  ok 52 [chrome] › e2e\flows.spec.ts:111:3 › Teclado › se puede abrir un perfil y llegar a la sala solo con teclado (1.0s)
+  ok 53 [chrome] › e2e\flows.spec.ts:123:3 › Teclado › respeta «reducir movimiento» del sistema (sin animaciones en bucle) (853ms)
+  ok 54 [chrome] › e2e\flows.spec.ts:135:3 › Teclado › el foco es visible al tabular (557ms)
+
+  54 passed (2.7m)
+
+════════ npm audit --omit=dev ════════
+found 0 vulnerabilities
+
+════════ GPU usada por el Chrome de pruebas (para interpretar los FPS) ════════
+ANGLE (NVIDIA, NVIDIA GeForce RTX 3060, Direct3D11) · 12 núcleos · DPR 1 — ver PERFORMANCE_REPORT.md
