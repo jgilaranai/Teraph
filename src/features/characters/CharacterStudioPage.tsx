@@ -1,6 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { motion } from 'motion/react'
-import { Check, Copy, Pencil, Plus, Shuffle, Sparkles, Trash2, UserRound } from 'lucide-react'
+import { Link } from 'react-router'
+import { Check, Copy, MessageCircle, Pencil, Plus, Shuffle, Sparkles, Trash2, UserRound } from 'lucide-react'
+import { ROUTES } from '@/core/constants'
 import type { AssistantId, AvatarEmotion, AvatarState, CharacterDraft, CustomCharacter } from '@/core/types'
 import { ASSISTANT_MAP } from '@/config/assistants'
 import { AvatarEngine } from '@/features/avatars/AvatarEngine'
@@ -70,6 +72,7 @@ export default function CharacterStudioPage() {
   const preview = useMemo(() => characterToAssistant(draft), [draft])
   const base = ASSISTANT_MAP[draft.baseId]
   const nameError = validateName(draft.name)
+  const savedEditing = editingId ? characters.find((c) => c.id === editingId) : undefined
   const full = !editingId && characters.length >= MAX_CHARACTERS
 
   const setApp = <K extends keyof Appearance>(k: K, v: Appearance[K]) =>
@@ -327,6 +330,14 @@ export default function CharacterStudioPage() {
             <Button type="button" icon={<Shuffle className="size-4" aria-hidden />} onClick={surprise}>
               Sorpréndeme
             </Button>
+            {editingId && savedEditing && (
+              <Link
+                to={ROUTES.room(savedEditing.baseId, undefined, savedEditing.id)}
+                className="inline-flex h-10 items-center gap-2 rounded-xl bg-surface px-4 text-sm font-medium hairline hover:bg-surface-2"
+              >
+                <MessageCircle className="size-4" aria-hidden /> Hablar con {savedEditing.name}
+              </Link>
+            )}
             {editingId && (
               <Button type="button" variant="ghost" onClick={startNew}>
                 Cancelar edición
@@ -453,6 +464,13 @@ export default function CharacterStudioPage() {
                       <h3 className="truncate font-semibold">{c.name}</h3>
                       <p className="truncate text-xs text-muted">{ASSISTANT_MAP[c.baseId].specialty}</p>
                       <div className="mt-3 flex items-center gap-1">
+                        <Link
+                          to={ROUTES.room(c.baseId, undefined, c.id)}
+                          aria-label={`Hablar con ${c.name}`}
+                          className="inline-flex h-8 items-center gap-1.5 rounded-xl bg-primary px-3 text-[13px] font-medium text-white hover:brightness-110"
+                        >
+                          <MessageCircle className="size-3.5" aria-hidden /> Hablar
+                        </Link>
                         <Button
                           size="sm"
                           icon={<Pencil className="size-3.5" aria-hidden />}

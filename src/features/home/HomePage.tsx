@@ -3,6 +3,8 @@ import { Link, useNavigate } from 'react-router'
 import { motion } from 'motion/react'
 import { ArrowRight, CalendarCheck, History, Sparkles, Wind } from 'lucide-react'
 import { ASSISTANTS, ASSISTANT_MAP } from '@/config/assistants'
+import { conversationAssistant } from '@/features/characters/roomCharacter'
+import { useCharacterStore } from '@/stores/characterStore'
 import { ROUTES } from '@/core/constants'
 import type { AssistantId } from '@/core/types'
 import { greeting, relativeTime } from '@/hooks/format'
@@ -13,6 +15,7 @@ import { AvatarEngine } from '@/features/avatars/AvatarEngine'
 import { accentVars, cx } from '@/components/ui'
 
 export default function HomePage() {
+  const characters = useCharacterStore((s) => s.characters)
   const navigate = useNavigate()
   const name = useSettingsStore((s) => s.displayName).trim()
   const conversations = useConversationStore((s) => s.conversations)
@@ -34,7 +37,9 @@ export default function HomePage() {
     {
       icon: History,
       label: 'Continuar',
-      hint: last ? `${ASSISTANT_MAP[last.assistantId].name} · ${relativeTime(last.updatedAt)}` : 'Sin conversaciones',
+      hint: last
+        ? `${conversationAssistant(ASSISTANT_MAP[last.assistantId], last, characters).name} · ${relativeTime(last.updatedAt)}`
+        : 'Sin conversaciones',
       color: '#8875FF',
       onClick: () => last && navigate(ROUTES.room(last.assistantId, last.id)),
     },
@@ -146,7 +151,7 @@ export default function HomePage() {
           <ul className="overflow-hidden rounded-card bg-bg-2 hairline">
             {recent.length === 0 && <li className="p-6 text-sm text-muted">Todavía no hay conversaciones.</li>}
             {recent.map((c) => {
-              const a = ASSISTANT_MAP[c.assistantId]
+              const a = conversationAssistant(ASSISTANT_MAP[c.assistantId], c, characters)
               const lastMsg = c.messages[c.messages.length - 1]
               return (
                 <li key={c.id} className="border-b border-line last:border-0">

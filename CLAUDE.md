@@ -26,7 +26,7 @@
 - Cargar modelos solo con `AssetManager` (valida, bloquea URLs externas, cuenta referencias y libera GPU). Un fallo de carga queda en caché a propósito: reintentar solo con `clearFailed()`.
 - Modelos 3D → `public/models/<id>.glb` con los nombres exactos de `REQUIRED_MORPH_TARGETS` y `REQUIRED_CLIPS` (lo valida `glbAsset.test.ts`). El de Sofía es **provisional**: nunca presentarlo como definitivo. Regenerarlo con `npm run avatar:build` (y actualizar `sizeBytes` en el registro).
 - Avatar Studio → `features/avatar-studio/`, ruta `/dev/avatar-studio`, solo con `import.meta.env.DEV` (fuera del layout).
-- Personajes del usuario → `features/characters/` (catálogo y reglas en `characterOptions.ts`) + `stores/characterStore.ts`. Un personaje siempre hereda el protocolo y la privacidad de su rol base.
+- Personajes del usuario → `features/characters/` (catálogo y reglas en `characterOptions.ts`; sala en `roomCharacter.ts`) + `stores/characterStore.ts`. Un personaje siempre hereda el protocolo, las respuestas y la privacidad de su rol base: nunca cambies el `id` del asistente por el del personaje.
 - Nunca más de una escena 3D a la vez: las miniaturas y tarjetas siempre en SVG.
 - Colores, radios, sombras y animaciones → tokens en `src/styles/index.css` (`@theme`). Mantener contraste ≥ 4,5:1 (lo vigila el E2E de axe).
 - Emociones → léxico en `src/services/emotion/LexiconEmotionAnalyzer.ts`, gestos en `EMOTION_TARGETS` (`features/avatars/expression.ts`), expresividad por especialista en `src/config/assistants.ts`.

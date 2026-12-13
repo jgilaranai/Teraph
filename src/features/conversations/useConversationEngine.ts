@@ -36,7 +36,15 @@ const isAbort = (err: unknown) => err instanceof DOMException && err.name === 'A
  * - Las respuestas interrumpidas quedan marcadas como `cancelled` (con su texto parcial).
  * - Temporizadores, audio y escucha se limpian al cancelar y al desmontar.
  */
-export function useConversationEngine(assistant: AssistantConfig, initialConversationId: string | null) {
+/**
+ * @param character Personaje propio con el que se habla (opcional). Solo cambia la identidad
+ *   visible; respuestas, protocolo y privacidad son siempre los del especialista base.
+ */
+export function useConversationEngine(
+  assistant: AssistantConfig,
+  initialConversationId: string | null,
+  character?: { id: string; name: string },
+) {
   const [conversationId, setConversationId] = useState<string | null>(initialConversationId)
   const conversation = useConversationStore(selectConversation(conversationId))
   const saveHistory = useSettingsStore((s) => s.saveHistory)
@@ -212,12 +220,13 @@ export function useConversationEngine(assistant: AssistantConfig, initialConvers
   const ensureConversation = useCallback((): string => {
     const store = useConversationStore.getState()
     const current = conversationId ? store.conversations.find((c) => c.id === conversationId) : undefined
-    if (current && current.origin === 'user') return current.id
+    // Solo se continúa una conversación real del MISMO interlocutor (especialista o personaje).
+    if (current && current.origin === 'user' && current.character?.id === character?.id) return current.id
     const { persistence } = decidePersistence(assistant, useSettingsStore.getState().saveHistory)
-    const id = store.create(assistant.id, persistence, { ...welcome, id: uid('m'), createdAt: Date.now() })
+    const id = store.create(assistant.id, persistence, { ...welcome, id: uid('m'), createdAt: Date.now() }, character)
     setConversationId(id)
     return id
-  }, [assistant, conversationId, welcome])
+  }, [assistant, conversationId, welcome, character])
 
   const send = useCallback(
     async (raw: string) => {

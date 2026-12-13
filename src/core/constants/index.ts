@@ -1,5 +1,5 @@
 export const APP_NAME = 'TERAPH'
-export const APP_VERSION = '0.2.2'
+export const APP_VERSION = '0.2.3'
 export const APP_TAGLINE = 'Tu equipo de asistentes, siempre contigo'
 export const STORAGE_PREFIX = 'teraph:'
 
@@ -18,7 +18,14 @@ export const ROUTES = {
   home: '/inicio',
   specialists: '/especialistas',
   specialist: (id: string) => `/especialistas/${id}`,
-  room: (id: string, conversationId?: string) => (conversationId ? `/sala/${id}?c=${conversationId}` : `/sala/${id}`),
+  /** Sala de un especialista; opcionalmente una conversación concreta o un personaje propio. */
+  room: (id: string, conversationId?: string, characterId?: string) => {
+    const q = new URLSearchParams()
+    if (conversationId) q.set('c', conversationId)
+    if (characterId) q.set('personaje', characterId)
+    const s = q.toString()
+    return s ? `/sala/${id}?${s}` : `/sala/${id}`
+  },
   history: '/conversaciones',
   memory: '/memoria',
   settings: '/configuracion',

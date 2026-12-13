@@ -4,10 +4,10 @@
 
 TERAPH es un ecosistema de asistentes virtuales especializados, representados por personajes animados con personalidad, voz, conocimientos y comportamiento propios. En lugar de un chatbot genérico, el usuario elige al especialista adecuado para cada necesidad.
 
-**Estado actual: TERAPH Desktop 0.2.2**: TERAPH 3D ENGINE modular, Avatar Studio y Estudio de personajes, con Sofía como **prototipo 3D provisional**. Prototipo navegable en **modo demostración**: las respuestas y el micrófono son **simulados**. No hay IA real ni servicios de pago (coste: 0 €).
+**Estado actual: TERAPH Desktop 0.2.3**: conversar con tus personajes, TERAPH 3D ENGINE modular, Avatar Studio y Estudio de personajes, con Sofía como **prototipo 3D provisional**. Prototipo navegable en **modo demostración**: las respuestas y el micrófono son **simulados**. No hay IA real ni servicios de pago (coste: 0 €).
 
 - **Avatar 3D:** Sofía se muestra en 3D en la sala (Three.js, renderizado en tu equipo). Su modelo es **provisional**, no el diseño final. Sin WebGL, o si algo falla, se usa el avatar 2D. En Configuración → «Tipo de avatar» eliges Automático, 3D o 2D, y con «Escenario 3D» ves la consulta de Sofía.
-- **Estudio de personajes:** apartado «Personajes» (`/personajes`). Crea tus propios personajes sobre uno de los seis roles, con vista previa en vivo. Se guardan solo en tu dispositivo.
+- **Estudio de personajes:** apartado «Personajes» (`/personajes`). Crea tus propios personajes sobre uno de los seis roles, con vista previa en vivo, y pulsa «Hablar» para conversar con ellos. Responden con los conocimientos, límites y privacidad de su rol base. Se guardan solo en tu dispositivo.
 - **Avatar Studio (desarrollo):** `npm run dev` → `http://localhost:5200/dev/avatar-studio`. Ver [AVATAR_STUDIO_GUIDE.md](AVATAR_STUDIO_GUIDE.md).
 
 ## Especialistas

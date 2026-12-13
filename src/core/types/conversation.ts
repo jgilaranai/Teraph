@@ -35,4 +35,10 @@ export interface Conversation {
   updatedAt: number
   origin: ConversationOrigin
   persistence: ConversationPersistence
+  /**
+   * Personaje propio (Estudio de personajes) con el que se habló. El rol base sigue siendo
+   * `assistantId`: decide respuestas, protocolo y privacidad. El nombre se guarda como
+   * instantánea para que el historial lo muestre aunque el personaje se borre después.
+   */
+  character?: { id: string; name: string }
 }

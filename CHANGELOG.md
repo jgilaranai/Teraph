@@ -2,6 +2,30 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.2.3] — 2026-12-13 · Conversar con tus personajes
+
+### Añadido
+- **Hablar con los personajes del Estudio de personajes:** botón «Hablar» en cada tarjeta y «Hablar con …» al editar.
+- Sala `/sala/<rol>?personaje=<id>`:
+  - muestra el nombre, el aspecto, el color y la personalidad del personaje;
+  - lleva la etiqueta «Personaje propio» y la bienvenida con su nombre (sigue presentándose como IA).
+- Las respuestas, el protocolo, la detección de riesgo y la **privacidad son las del rol base**: un personaje sobre Sofía, Adrián o Elena nunca se guarda en el dispositivo.
+- La conversación recuerda el personaje (`character: { id, name }`):
+  - el historial y el inicio muestran su nombre y su avatar;
+  - al reabrirla vuelve el personaje;
+  - si se borró, se habla con el especialista base y aparece un aviso.
+- El motor de conversación no mezcla conversaciones: hablar con Lía no continúa una conversación con Sofía, ni al revés.
+
+### Corregido
+- El menú lateral ya no resalta al especialista base mientras hablas con un personaje.
+- **Avatar Studio:** «Forzar pérdida de contexto WebGL» se perdía si se pulsaba antes de que el lienzo existiera. Ahora queda pendiente. Lo detectó el E2E con la máquina cargada.
+
+### Git
+- `main` avanza hasta la 0.2.2 (fusión directa, sin reescribir historia). La 0.2.3 se desarrolla en `dev/0.2.3`.
+
+### Calidad
+- 9 tests unitarios nuevos (`characterChat.test.tsx`) → 206. 2 E2E nuevos (hablar con un personaje; privacidad de un personaje sobre Sofía) → 56.
+
 ## [0.2.2] — 2026-12-01 · TERAPH 3D ENGINE
 
 Respuesta al prompt «TERAPH 0.2 — Desarrollo del motor gráfico 3D». Detalle en [JARVIS_REVIEW_0.2.md](JARVIS_REVIEW_0.2.md) y [ENGINE_ARCHITECTURE.md](ENGINE_ARCHITECTURE.md). Se numera 0.2.2 porque la etiqueta `v0.2.0` ya existe y se conserva como punto de restauración.

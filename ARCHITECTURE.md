@@ -187,6 +187,15 @@ AvatarEngine (fachada; decide SVG / 3D: preferencia auto/3D/2D + WebGL + modelo 
 - `characterToAssistant()` produce un `AssistantConfig` con el `id`, protocolo y `sensitiveDomain` del rol base, y solo cambia nombre, aspecto, color y personalidad. Sin `avatar.model`: nunca entra en el 3D.
 - `stores/characterStore.ts`: clave `teraph:characters`; `merge` valida cada entrada al rehidratar; `wipeAllData()` lo reinicia.
 
+## Conversar con personajes (0.2.3)
+
+- `features/characters/roomCharacter.ts` → `resolveRoomIdentity(base, { characterParam, conversation, characters })`, una función pura:
+  - elige el personaje de `?personaje=` o el guardado en la conversación;
+  - solo lo acepta si su rol base coincide con la ruta;
+  - si no, vuelve al especialista base con aviso.
+- El asistente resultante conserva el **`id` del rol base**, así que el proveedor de IA, `decidePersistence()`, `services/safety` y el banco de respuestas no cambian.
+- `Conversation.character?: { id, name }`: instantánea del nombre para el historial. `useConversationEngine(assistant, id, character)` solo continúa conversaciones del mismo interlocutor.
+
 ## Sistema emocional
 
 ```

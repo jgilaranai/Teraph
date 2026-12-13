@@ -16,7 +16,9 @@ export function Sidebar() {
   const collapsed = useUIStore((s) => s.sidebarCollapsed)
   const toggle = useUIStore((s) => s.toggleSidebar)
   const name = useSettingsStore((s) => s.displayName)
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
+  // Hablando con un personaje propio, no se resalta al especialista base (no es él quien habla).
+  const withCharacter = new URLSearchParams(search).has('personaje')
 
   return (
     <motion.aside
@@ -96,7 +98,7 @@ export function Sidebar() {
         {!collapsed && <p className="mb-2 px-3 text-[11px] font-semibold tracking-[0.14em] text-faint uppercase">Asistentes</p>}
         <ul className="flex flex-col gap-0.5">
           {ASSISTANTS.map((a) => {
-            const active = pathname.startsWith(`/sala/${a.id}`)
+            const active = !withCharacter && pathname.startsWith(`/sala/${a.id}`)
             return (
               <li key={a.id}>
                 <NavLink

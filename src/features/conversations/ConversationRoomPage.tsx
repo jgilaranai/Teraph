@@ -28,6 +28,9 @@ import { useLayoutMode } from '@/layouts/responsive/useLayoutMode'
 import { useSessionStore } from '@/stores/sessionStore'
 import { AvatarDebugOverlay } from '@/features/avatars/engine/AvatarDebugOverlay'
 import { usePrefersReducedMotion } from '@/features/avatars/engine/hooks'
+import { resolveRoomIdentity, type RoomIdentity } from '@/features/characters/roomCharacter'
+import { useCharacterStore } from '@/stores/characterStore'
+import { useConversationStore } from '@/stores/conversationStore'
 import { useSettingsStore } from '@/stores/settingsStore'
 import { useUIStore } from '@/stores/uiStore'
 import { ChatPanel, type ChatPanelHandle } from './ChatPanel'
@@ -39,14 +42,21 @@ export default function ConversationRoomPage() {
   const { id } = useParams()
   const [params] = useSearchParams()
   const location = useLocation()
-  const assistant = getAssistant(id)
-  if (!assistant) return <Navigate to={ROUTES.specialists} replace />
+  const base = getAssistant(id)
   const c = params.get('c')
+  const characterParam = params.get('personaje')
+  const conversation = useConversationStore((s) => (c ? s.conversations.find((x) => x.id === c) : undefined))
+  const characters = useCharacterStore((s) => s.characters)
+  const identity = useMemo(
+    () => (base ? resolveRoomIdentity(base, { characterParam, conversation, characters }) : null),
+    [base, characterParam, conversation, characters],
+  )
+  if (!base || !identity) return <Navigate to={ROUTES.specialists} replace />
   const fresh = (location.state as { fresh?: number } | null)?.fresh ?? 0
   return (
     <Room
-      key={`${assistant.id}:${c ?? ''}:${fresh}`}
-      assistant={assistant}
+      key={`${base.id}:${identity.character?.id ?? ''}:${c ?? ''}:${fresh}`}
+      identity={identity}
       conversationId={c}
       initialQuestion={params.get('q')}
     />
@@ -54,16 +64,17 @@ export default function ConversationRoomPage() {
 }
 
 function Room({
-  assistant: a,
+  identity,
   conversationId,
   initialQuestion,
 }: {
-  assistant: AssistantConfig
+  identity: RoomIdentity
   conversationId: string | null
   initialQuestion: string | null
 }) {
+  const a: AssistantConfig = identity.assistant
   const navigate = useNavigate()
-  const engine = useConversationEngine(a, conversationId)
+  const engine = useConversationEngine(a, conversationId, identity.character)
   const avatarState = useSessionStore((s) => s.avatarState)
   const subtitle = useSessionStore((s) => s.subtitle)
   const mouthOpen = useSessionStore((s) => s.mouthOpen)
@@ -149,6 +160,14 @@ function Room({
                 <span className="size-2 rounded-full" style={{ backgroundColor: a.color }} />
                 <span className="whitespace-nowrap text-[15px] font-semibold">{a.name}</span>
                 <span className="hidden whitespace-nowrap text-[13px] text-muted xl:inline">· {a.specialty}</span>
+                {identity.character && (
+                  <span
+                    className="hidden rounded-full bg-black/25 px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-white lg:inline"
+                    title="Personaje creado por ti. Responde con los conocimientos, límites y privacidad de su rol base."
+                  >
+                    Personaje propio
+                  </span>
+                )}
                 <ChevronDown className={cx('size-4 text-muted transition-transform', switcherOpen && 'rotate-180')} />
               </button>
               <AnimatePresence>
@@ -233,6 +252,11 @@ function Room({
         <div className="pointer-events-none absolute inset-x-0 top-20 z-40 flex flex-col items-center gap-2 px-6 [&>*]:pointer-events-auto">
           <AnimatePresence>
             {safety && <SafetyBanner key="safety" categories={safety.categories} onDismiss={engine.dismissSafety} />}
+            {identity.missingCharacterName && (
+              <p key="missing-character" role="status" className="glass rounded-xl px-4 py-2 text-[13px] text-ink">
+                «{identity.missingCharacterName}» ya no existe en este dispositivo. Estás hablando con {a.name}.
+              </p>
+            )}
             {error && (
               <motion.div
                 key="error"

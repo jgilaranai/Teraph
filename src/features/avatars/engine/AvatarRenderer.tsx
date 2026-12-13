@@ -64,11 +64,18 @@ export default function AvatarRenderer(props: AvatarRenderer3DProps) {
     else if (!def) onFallback('Este personaje no tiene modelo 3D registrado')
   }, [webgl, def, onFallback])
 
-  // Prueba real de pérdida de contexto (Studio): el handler de abajo cae al SVG.
-  useEffect(() => {
-    if (!st?.loseContextNonce) return
-    glRef.current?.getContext().getExtension('WEBGL_lose_context')?.loseContext()
-  }, [st?.loseContextNonce])
+  // Prueba real de pérdida de contexto (Studio): el handler de `onCreated` cae al SVG.
+  // Si se pide antes de que exista el lienzo, la orden queda pendiente hasta `onCreated`
+  // (antes se perdía: carrera detectada por el E2E con la máquina cargada).
+  const handledLoss = useRef(st?.loseContextNonce ?? 0)
+  const loseContextIfPending = () => {
+    const n = useEngineStore.getState().studio.loseContextNonce
+    if (!studio || n === handledLoss.current || !glRef.current) return
+    handledLoss.current = n
+    glRef.current.getContext().getExtension('WEBGL_lose_context')?.loseContext()
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(loseContextIfPending, [st?.loseContextNonce])
 
   const environment: EnvironmentId = st ? st.environment : (props.environment ?? 'none')
   const lighting = resolveLighting(st?.lighting ?? def?.lighting ?? 'calm', quality, {
@@ -111,6 +118,7 @@ export default function AvatarRenderer(props: AvatarRenderer3DProps) {
               // calidad, salida de la sala). Solo es un fallo real si el lienzo sigue en la página.
               if (canvas.isConnected) onFallback('Se perdió el contexto WebGL')
             })
+            loseContextIfPending() // orden del Studio llegada antes de crear el lienzo
           }}
           aria-hidden
         >

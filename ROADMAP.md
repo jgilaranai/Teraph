@@ -45,10 +45,16 @@ Cada fase empieza solo con autorización expresa, sobre todo si implica servicio
 - Cámara (4 encuadres), iluminación (4 esquemas), consulta 3D de Sofía opcional y Configuración Automático / 3D / 2D.
 - 197 tests unitarios y 54 E2E. Coste: 0 €.
 
+## ✅ 0.2.3 — Conversar con tus personajes
+
+- Botón «Hablar» en el Estudio de personajes. La sala muestra el nombre y el aspecto del personaje, con las respuestas, el protocolo y la privacidad de su rol base.
+- El historial recuerda el personaje. `main` actualizado a 0.2.2.
+- 206 tests unitarios y 56 E2E. Coste: 0 €.
+
 **Pendiente de decidir (con autorización):**
 - Fase 02b: el modelo definitivo de Sofía (artista 3D).
-- Conversar con los personajes del Estudio de personajes.
-- Fusionar las ramas en `main`.
+- Fase 03: IA real con backend propio (requiere presupuesto).
+- Fusionar `dev/0.2.3` en `main`.
 
 ## Fase 02b — Personaje definitivo de Sofía (requiere intervención humana)
 

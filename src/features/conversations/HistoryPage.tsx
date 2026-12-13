@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router'
 import { motion, AnimatePresence } from 'motion/react'
 import { MessagesSquare, RotateCcw, Search, Trash2 } from 'lucide-react'
 import { ASSISTANTS, ASSISTANT_MAP } from '@/config/assistants'
+import { conversationAssistant } from '@/features/characters/roomCharacter'
+import { useCharacterStore } from '@/stores/characterStore'
 import { ROUTES } from '@/core/constants'
 import type { AssistantId } from '@/core/types'
 import { normalize } from '@/services/ai/mockResponses'
@@ -13,6 +15,7 @@ import { AvatarEngine } from '@/features/avatars/AvatarEngine'
 import { accentVars, Button, cx, EmptyState, IconButton, PageHeader, Tag } from '@/components/ui'
 
 export default function HistoryPage() {
+  const characters = useCharacterStore((s) => s.characters)
   const navigate = useNavigate()
   const conversations = useConversationStore((s) => s.conversations)
   const remove = useConversationStore((s) => s.remove)
@@ -88,7 +91,7 @@ export default function HistoryPage() {
         <ul className="flex flex-col gap-2">
           <AnimatePresence initial={false}>
             {results.map((c) => {
-              const a = ASSISTANT_MAP[c.assistantId]
+              const a = conversationAssistant(ASSISTANT_MAP[c.assistantId], c, characters)
               const preview = [...c.messages].reverse().find((m) => m.role === 'assistant')?.content ?? ''
               return (
                 <motion.li

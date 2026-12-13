@@ -10,7 +10,12 @@ import { useSettingsStore } from './settingsStore'
 
 interface ConversationState {
   conversations: Conversation[]
-  create: (assistantId: AssistantId, persistence: ConversationPersistence, firstMessage?: Message) => string
+  create: (
+    assistantId: AssistantId,
+    persistence: ConversationPersistence,
+    firstMessage?: Message,
+    character?: Conversation['character'],
+  ) => string
   addMessage: (conversationId: string, message: Message) => void
   updateMessage: (conversationId: string, messageId: string, patch: Partial<Message>) => void
   remove: (conversationId: string) => void
@@ -62,7 +67,7 @@ export const useConversationStore = create<ConversationState>()(
   persist(
     (set) => ({
       conversations: createDemoConversations(),
-      create: (assistantId, persistence, firstMessage) => {
+      create: (assistantId, persistence, firstMessage, character) => {
         const now = Date.now()
         const id = uid('c')
         const conv: Conversation = {
@@ -74,6 +79,7 @@ export const useConversationStore = create<ConversationState>()(
           updatedAt: now,
           origin: 'user',
           persistence,
+          ...(character ? { character: { id: character.id, name: character.name } } : {}),
         }
         set((s) => ({ conversations: [conv, ...s.conversations] }))
         return id
