@@ -26,6 +26,7 @@ import { importedDefinition, listAvatarDefinitions } from '@/features/avatars/en
 import { CAMERA_PRESETS } from '@/features/avatars/engine/CameraController'
 import { ENVIRONMENTS } from '@/features/avatars/engine/EnvironmentController'
 import { EXPRESSION_PRESETS, FACE_CHANNELS } from '@/features/avatars/engine/ExpressionController'
+import { EMOTION_LABELS } from '@/services/emotion'
 import { LIGHTING_PRESETS } from '@/features/avatars/engine/LightingController'
 import { MODEL_LIMITS, validateModelFile, type ContainerReport } from '@/features/avatars/engine/modelValidation'
 import { studioConfigJson, useEngineStore, type StudioControls } from '@/features/avatars/engine/engineStore'
@@ -41,6 +42,13 @@ import { cx, Segmented, Slider, Switch } from '@/components/ui'
 const STATES: AvatarState[] = ['idle', 'listening', 'thinking', 'speaking', 'error']
 const SAMPLE = 'Hola, soy Sofía. Vamos a respirar juntas: inhala despacio, mantén el aire y suéltalo poco a poco.'
 const sofia = ASSISTANT_MAP.sofia
+const EMOTION_CHOICES: { value: AvatarEmotion; label: string }[] = [
+  { value: 'neutral', label: 'Neutral' },
+  ...(['warmth', 'empathy', 'concern', 'curiosity', 'calm', 'attentive', 'serious'] as const).map((e) => ({
+    value: e,
+    label: e === 'attentive' ? 'Atención' : EMOTION_LABELS[e],
+  })),
+]
 
 const fmtBytes = (b?: number) =>
   b === undefined ? '—' : b > 1048576 ? `${(b / 1048576).toFixed(2)} MB` : `${Math.round(b / 1024)} KB`
@@ -65,6 +73,34 @@ export default function AvatarStudioPage() {
   const [speech, setSpeech] = useState('')
   const [mouth, setMouth] = useState(0)
   const [clip, setClip] = useState('')
+  const [transFrom, setTransFrom] = useState<AvatarEmotion>('warmth')
+  const [transTo, setTransTo] = useState<AvatarEmotion>('concern')
+  const [transitionStep, setTransitionStep] = useState<string | null>(null)
+  const transTimers = useRef<number[]>([])
+  const stopTransition = () => {
+    transTimers.current.forEach((id) => window.clearTimeout(id))
+    transTimers.current = []
+    setTransitionStep(null)
+  }
+  /** Prueba de transición: origen (2,5 s) → destino (3 s) → vuelta progresiva a neutral. */
+  const runTransition = () => {
+    stopTransition()
+    const label = (e: AvatarEmotion) => EMOTION_CHOICES.find((x) => x.value === e)?.label ?? e
+    setEmotion(transFrom)
+    setTransitionStep(label(transFrom))
+    transTimers.current = [
+      window.setTimeout(() => {
+        setEmotion(transTo)
+        setTransitionStep(label(transTo))
+      }, 2500),
+      window.setTimeout(() => {
+        setEmotion('neutral')
+        setTransitionStep('vuelta a neutral')
+      }, 5500),
+      window.setTimeout(() => setTransitionStep(null), 7000),
+    ]
+  }
+  useEffect(() => () => transTimers.current.forEach((id) => window.clearTimeout(id)), [])
   const [rendererKind, setRendererKind] = useState<'three' | 'svg'>('svg')
   const timer = useRef<number | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -275,6 +311,14 @@ export default function AvatarStudioPage() {
           <ToolButton active={compare} onClick={() => setCompare((c) => !c)} icon={<Eye className="size-3.5" />}>
             Comparar SVG / 3D
           </ToolButton>
+          {(def.id === 'sofia' || def.id === 'sofia-v2') && (
+            <ToolButton
+              onClick={() => selectModel(def.id === 'sofia' ? 'sofia-v2' : 'sofia')}
+              icon={<Repeat className="size-3.5" />}
+            >
+              {def.id === 'sofia' ? 'Ver V2 (anterior)' : 'Ver V3'}
+            </ToolButton>
+          )}
           <ToolButton onClick={() => resetStudio()} icon={<RotateCcw className="size-3.5" />}>
             Restablecer
           </ToolButton>
@@ -468,6 +512,124 @@ export default function AvatarStudioPage() {
             </button>
           </Panel>
 
+          <Panel title="Emociones (clips V3)" testId="emotion-panel">
+            {t.emotionClips && t.emotionClips.length > 0 ? (
+              <>
+                <Chips
+                  label="Emoción del clip"
+                  items={EMOTION_CHOICES.map((e) => ({ value: e.value, label: e.label }))}
+                  value={emotion}
+                  onChange={(e) => {
+                    stopTransition()
+                    setEmotion(e)
+                  }}
+                />
+                <Field label="Intensidad" value={`${Math.round(intensity * 100)} %`}>
+                  <Slider
+                    label="Intensidad del clip emocional"
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={intensity}
+                    onChange={setIntensity}
+                  />
+                </Field>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  <button
+                    onClick={() => setStudio({ emotionOnce: { emotion, intensity, nonce: Date.now() } })}
+                    disabled={emotion === 'neutral'}
+                    className="flex cursor-pointer items-center gap-1 rounded-md bg-surface px-2 py-1 text-[12px] hover:bg-surface-2 disabled:opacity-40"
+                  >
+                    <Play className="size-3" aria-hidden /> Reproducir clip completo
+                  </button>
+                  <button
+                    onClick={() => {
+                      stopTransition()
+                      setEmotion('neutral')
+                      setStudio({ emotionStopNonce: studio.emotionStopNonce + 1 })
+                    }}
+                    className="flex cursor-pointer items-center gap-1 rounded-md bg-surface px-2 py-1 text-[12px] hover:bg-surface-2"
+                  >
+                    <Square className="size-3" aria-hidden /> Detener (vuelta a neutral)
+                  </button>
+                </div>
+                <div className="mt-3 flex items-center gap-1.5 text-[12px]">
+                  <label className="sr-only" htmlFor="trans-from">
+                    Emoción de origen
+                  </label>
+                  <select
+                    id="trans-from"
+                    value={transFrom}
+                    onChange={(e) => setTransFrom(e.target.value as AvatarEmotion)}
+                    className="h-7 min-w-0 flex-1 rounded-md bg-bg px-1 hairline"
+                  >
+                    {EMOTION_CHOICES.map((e) => (
+                      <option key={e.value} value={e.value}>
+                        {e.label}
+                      </option>
+                    ))}
+                  </select>
+                  <span aria-hidden>→</span>
+                  <label className="sr-only" htmlFor="trans-to">
+                    Emoción de destino
+                  </label>
+                  <select
+                    id="trans-to"
+                    value={transTo}
+                    onChange={(e) => setTransTo(e.target.value as AvatarEmotion)}
+                    className="h-7 min-w-0 flex-1 rounded-md bg-bg px-1 hairline"
+                  >
+                    {EMOTION_CHOICES.map((e) => (
+                      <option key={e.value} value={e.value}>
+                        {e.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <button
+                  onClick={runTransition}
+                  className="mt-1.5 cursor-pointer rounded-md bg-surface px-2 py-1 text-[12px] hover:bg-surface-2"
+                >
+                  {transitionStep ? `Transición: ${transitionStep}` : 'Probar transición'}
+                </button>
+                <Toggle
+                  label="Capa de clips emocionales"
+                  checked={studio.emotionClipsEnabled}
+                  onChange={set('emotionClipsEnabled')}
+                />
+                <ul className="mt-2 font-mono text-[11px]" data-testid="emotion-weights" aria-label="Peso de cada emoción">
+                  {EMOTION_CHOICES.filter((e) => e.value !== 'neutral').map((e) => {
+                    const w = t.emotionLayer?.weights?.[e.value] ?? 0
+                    return (
+                      <li key={e.value} className="flex items-center gap-2">
+                        <span className="w-24 truncate">{e.label}</span>
+                        <span className="h-1 flex-1 overflow-hidden rounded bg-surface-2">
+                          <span className="block h-full bg-primary" style={{ width: `${w * 100}%` }} />
+                        </span>
+                        <span className="w-8 text-right text-muted">{Math.round(w * 100)}</span>
+                      </li>
+                    )
+                  })}
+                </ul>
+                <p className="mt-1 text-[11px] text-muted">
+                  Clip activo:{' '}
+                  {t.emotionLayer?.active
+                    ? `${t.emotionLayer.active.clip} (${t.emotionLayer.active.mode === 'once' ? 'una vez' : 'sostenido'})`
+                    : '—'}
+                </p>
+              </>
+            ) : (
+              <p className="text-[12px] text-muted">
+                Este modelo no tiene clips emocionales: la emoción se expresa con la expresión base.{' '}
+                {def.id === 'sofia-v2' && (
+                  <button onClick={() => selectModel('sofia')} className="cursor-pointer text-primary-soft underline">
+                    Cambiar a V3
+                  </button>
+                )}
+              </p>
+            )}
+          </Panel>
+
           <Panel title="Expresión">
             <Chips
               label="Expresión"
@@ -632,11 +794,13 @@ export default function AvatarStudioPage() {
                 className="h-8 min-w-0 flex-1 rounded-md bg-bg px-2 font-mono text-[11.5px] hairline"
               >
                 <option value="">Elige un clip…</option>
-                {t.clips?.map((c) => (
-                  <option key={c.name} value={c.name}>
-                    {c.name}
-                  </option>
-                ))}
+                {t.clips
+                  ?.filter((c) => !c.name.startsWith('emotion_'))
+                  .map((c) => (
+                    <option key={c.name} value={c.name}>
+                      {c.name}
+                    </option>
+                  ))}
               </select>
               <IconBtn
                 label="Reproducir una vez"

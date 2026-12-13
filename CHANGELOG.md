@@ -2,6 +2,30 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 
+## [0.2.4] — 2026-12-13 · Sofía V3 y clips emocionales
+
+Detalle completo en [SOFIA_V3_REVIEW.md](SOFIA_V3_REVIEW.md).
+
+### Añadido
+- **Sofía V3** (`public/models/Sofia-v3.glb`) como modelo activo. **Sofía V2** (`sofia.glb`, intacta) queda registrada como respaldo: si V3 no carga se usa V2, y si tampoco, el SVG.
+- **Capa de clips emocionales** (`EmotionClipController`): los 7 clips `emotion_*` se conectan al motor emocional.
+  - Transiciones suaves (subida 0,3 s, bajada 0,8 s), intensidad variable y vuelta progresiva a neutral.
+  - Parpadeo, mirada, visemas y mandíbula al hablar quedan fuera de la capa: los gestionan sus controladores.
+- **Avatar Studio · panel «Emociones (clips V3)»:**
+  - emoción, intensidad 0–100 %, reproducir el clip completo y detener;
+  - transición A→B, capa sí/no y pesos en vivo;
+  - botón «Ver V2 / Ver V3».
+- Panel de depuración de la sala: filas «Capa emocional» y «Respaldo de modelo».
+
+### Corregido
+- El respaldo de modelo no llegaba a dibujarse (red de seguridad sin reiniciar) y la doble caída no llegaba al SVG.
+- La pérdida de contexto WebGL va directa al SVG (no prueba otro modelo).
+- «Rebote» del clip «una vez» al terminar y cola de varios segundos en la vuelta a neutral.
+
+### Calidad
+- 20 tests unitarios nuevos (`sofiaV3.test.ts`) → 226. 9 E2E nuevos (`sofiaV3.spec.ts`) → 65.
+- Aviso: V3 tiene 77.728 triángulos (por encima del presupuesto High de 40.000 de la especificación). Ver SOFIA_V3_REVIEW.md §7.
+
 ## [0.2.3] — 2026-12-13 · Conversar con tus personajes
 
 ### Añadido

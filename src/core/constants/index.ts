@@ -1,5 +1,5 @@
 export const APP_NAME = 'TERAPH'
-export const APP_VERSION = '0.2.3'
+export const APP_VERSION = '0.2.4'
 export const APP_TAGLINE = 'Tu equipo de asistentes, siempre contigo'
 export const STORAGE_PREFIX = 'teraph:'
 

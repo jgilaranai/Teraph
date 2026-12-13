@@ -500,7 +500,8 @@ describe('Registro de avatares', () => {
     expect(validateDefinition(SOFIA_DEFINITION)).toEqual([])
     expect(SOFIA_DEFINITION.status).toBe('placeholder')
     expect(getAvatarDefinition('adrian')).toBeUndefined() // los otros cinco siguen en SVG
-    expect(SOFIA_DEFINITION.model.sizeBytes).toBe(SOFIA_BUFFER.byteLength) // el registro no se desincroniza del archivo
+    // sofia.glb (V2) queda como respaldo; la V3 se valida en sofiaV3.test.ts.
+    expect(getAvatarDefinition('sofia-v2')?.model.sizeBytes).toBe(SOFIA_BUFFER.byteLength)
   })
   it('la calidad se limita a la máxima del avatar y las importaciones no tocan el registro', () => {
     expect(capQuality('high', { quality: { default: 'medium', max: 'medium' } })).toBe('medium')

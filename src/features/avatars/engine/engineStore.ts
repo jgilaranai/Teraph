@@ -45,12 +45,26 @@ export interface StudioControls {
   loseContextNonce: number
   /** Reproduce una secuencia de visemas temporizada de ejemplo (interfaz de voz futura). */
   timelineNonce: number
+  /** Capa de clips emocionales activa (para comparar con y sin ella). */
+  emotionClipsEnabled: boolean
+  /** Reproducir un clip emocional completo una vez (con su envolvente original). */
+  emotionOnce: { emotion: string; intensity: number; nonce: number } | null
+  emotionStopNonce: number
 }
 
 /** Telemetría publicada por el motor. Medido = del renderer en vivo; Calculado = del archivo; Estimado = aproximación. */
 export interface AvatarTelemetry {
   renderer: 'three' | 'svg'
   fallbackReason: string | null
+  /** El modelo principal falló y se usa el de respaldo (p. ej. «… → Sofía V2»). */
+  modelFallback: string | null
+  /** Capa de clips emocionales. */
+  emotionLayer: {
+    weight: number
+    weights: Partial<Record<string, number>>
+    active: { clip: string; mode: 'sustain' | 'once' } | null
+  } | null
+  emotionClips: string[]
   state: string
   emotion: string
   emotionIntensity: number
@@ -120,6 +134,9 @@ export const DEFAULT_STUDIO: StudioControls = {
   simulateLoadError: false,
   loseContextNonce: 0,
   timelineNonce: 0,
+  emotionClipsEnabled: true,
+  emotionOnce: null,
+  emotionStopNonce: 0,
 }
 
 interface EngineState {
@@ -157,6 +174,8 @@ export function studioConfigJson(
     loseContextNonce: _l,
     timelineNonce: _t,
     simulateLoadError: _e,
+    emotionOnce: _o,
+    emotionStopNonce: _x,
     ...rest
   } = c
   return JSON.stringify({ format: 'teraph-avatar-config', version: 1, avatarId, quality, controls: rest, ...extra }, null, 2)

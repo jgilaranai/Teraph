@@ -98,20 +98,39 @@ export function AvatarEngine({
   className = '',
 }: AvatarEngineProps) {
   const [failure, setFailure] = useState<{ assistant: string; reason: string } | null>(null)
+  // Respaldo de modelo: si el modelo principal falla y su definición tiene `fallback.modelId`
+  // (Sofía V3 → V2), se prueba ese antes de caer al SVG.
+  const [backup, setBackup] = useState<{ assistant: string; modelId: string; reason: string } | null>(null)
+  const baseDef = definition ?? (assistant.avatar.model ? getAvatarDefinition(assistant.id) : undefined)
+  const backupDef = backup?.assistant === assistant.id ? getAvatarDefinition(backup.modelId) : undefined
+  const effectiveDef = backupDef ?? baseDef
   const failed = failure?.assistant === assistant.id
   const use3D = canUseThree({
     ...(renderer === 'svg' ? { webgl: null } : readDeviceCapabilities(webglSupport())),
     renderer,
     decorative: !showStateFx,
-    hasModel: !!definition || (!!assistant.avatar.model && !!getAvatarDefinition(assistant.id)),
+    hasModel: !!baseDef,
     failed,
   })
-  const onFallback = useCallback((reason: string) => setFailure({ assistant: assistant.id, reason }), [assistant.id])
+  // Se decide con una referencia (no con el estado del render) porque el aviso de error puede
+  // llegar con un cierre antiguo: sin esto, si fallaban V3 y V2 se volvía a pedir el respaldo
+  // y nunca se llegaba al SVG (lo detectó el E2E «si fallan V3 y V2…»).
+  const backupTried = useRef<string | null>(null)
+  const onFallback = useCallback(
+    (reason: string, kind: 'load' | 'fatal' = 'load') => {
+      const next = baseDef?.fallback.modelId
+      if (kind === 'load' && backupTried.current !== assistant.id && next && getAvatarDefinition(next)) {
+        backupTried.current = assistant.id
+        setBackup({ assistant: assistant.id, modelId: next, reason })
+      } else setFailure({ assistant: assistant.id, reason })
+    },
+    [assistant.id, baseDef],
+  )
   useEffect(() => {
     onRendererChange?.(use3D ? 'three' : 'svg')
   }, [use3D, onRendererChange])
 
-  const readyKey = `${assistant.id}:${definition?.model.url ?? ''}`
+  const readyKey = `${assistant.id}:${effectiveDef?.model.url ?? ''}`
   const [readyFor, setReadyFor] = useState<string | null>(null)
   const ready3D = use3D && readyFor === readyKey
   const onReady = useCallback(() => setReadyFor(readyKey), [readyKey])
@@ -119,16 +138,25 @@ export function AvatarEngine({
   // Reintentar cuando cambian las condiciones (el Studio desactiva el error simulado, cambia de modelo…).
   const simulateError = useEngineStore((s) => studio && s.studio.simulateLoadError)
   const modelKey = definition?.model.url
-  const failureRef = useRef(failure)
-  failureRef.current = failure
+  const failureRef = useRef(failure || backup)
+  failureRef.current = failure || backup
   useEffect(() => {
     if (simulateError || !failureRef.current) return
     setFailure(null)
+    setBackup(null)
+    backupTried.current = null
     // Reintento explícito: se olvidan las cargas fallidas (quedan en caché a propósito para no
     // reintentar en bucle). Solo se importa si hubo un fallo 3D: así las miniaturas nunca
     // descargan three.js.
     void import('./engine/AssetManager').then((m) => m.assetManager.clearFailed())
   }, [simulateError, renderer, modelKey])
+
+  useEffect(() => {
+    if (debug && use3D)
+      useEngineStore
+        .getState()
+        .publish({ modelFallback: backupDef ? `${backup?.reason ?? 'Fallo de carga'} → ${backupDef.label}` : null })
+  }, [debug, use3D, backupDef, backup?.reason])
 
   useEffect(() => {
     if (debug && !use3D)
@@ -170,7 +198,7 @@ export function AvatarEngine({
               onReady={onReady}
               studio={studio}
               debug={debug}
-              definition={definition}
+              definition={effectiveDef}
               environment={environment}
             />
           </Suspense>

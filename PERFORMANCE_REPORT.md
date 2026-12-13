@@ -37,6 +37,19 @@ Lectura:
 - High y Medium dan la misma geometría porque **todavía no hay LOD** (§5). Se diferencian en DPR máximo, tamaño del mapa de sombras y balanceo idle.
 - Con este hardware el motor va sobrado en las tres calidades. **Falta medir en un portátil medio (iGPU) y en un móvil de gama media.**
 
+### 2b. Sofía V3 frente a V2 (0.2.4, mismo equipo y método, consulta 3D, primer plano)
+
+| Modelo | Calidad | FPS | ms | Draw calls | Triángulos renderizados | Memoria GPU estimada |
+|---|---|---|---|---|---|---|
+| V3 | High | 141 | 7,1 | 144 | 156.482 | ≈ 2,63 MB |
+| V3 | Medium | 141 | 7,1 | 144 | 156.482 | ≈ 2,63 MB |
+| V3 | Low | 137 | 7,3 | 73 | 77.926 | ≈ 2,63 MB |
+| V2 | High | 145 | 6,9 | 94 | 42.954 | ≈ 0,8 MB |
+| V2 | Medium | 143 | 7,0 | 94 | 42.954 | ≈ 0,8 MB |
+| V2 | Low | 149 | 6,7 | 48 | 21.162 | ≈ 0,8 MB |
+
+V3 multiplica por ~3,6 la geometría y por ~3,3 la memoria. En este PC no se nota; **en portátiles y móviles hay que medirlo**. Se recomienda un LOD de V3 para Medium y Low.
+
 ## 3. Calculado del archivo (exacto)
 
 | Dato | Sofía provisional |

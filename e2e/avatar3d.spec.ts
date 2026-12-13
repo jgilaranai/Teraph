@@ -115,8 +115,8 @@ test.describe('Avatar Studio (solo desarrollo)', () => {
     await expect(page.getByTestId('bone-list')).toContainText('LeftEye')
     await expect(page.getByTestId('morph-list')).toContainText('viseme_aa')
     await expect(page.getByRole('heading', { name: 'Morph targets (41)' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Animaciones (8)' })).toBeVisible()
-    await expect(metric(page, 'Tamaño del archivo')).toContainText('KB')
+    await expect(page.getByRole('heading', { name: 'Animaciones (15)' })).toBeVisible() // Sofía V3
+    await expect(metric(page, 'Tamaño del archivo')).toHaveText(/^\d+(\.\d+)? (KB|MB)$/)
     await expect(metric(page, 'Draw calls')).not.toHaveText('—')
   })
 
@@ -165,7 +165,7 @@ test.describe('Avatar Studio (solo desarrollo)', () => {
     await expect(metric(page, 'Renderizador')).toHaveText('3D', { timeout: 15_000 })
     await expect(page.getByTestId('bone-list')).toContainText('Head', { timeout: 10_000 })
     await page.getByRole('button', { name: 'Quitar sofia.glb' }).click()
-    await expect(page.getByTestId('studio-model')).toHaveText('Sofía (prototipo procedural)')
+    await expect(page.getByTestId('studio-model')).toHaveText('Sofía V3 (prototipo emocional)')
   })
 
   test('rechaza un modelo con recursos externos sin hacer peticiones de red', async ({ page }) => {

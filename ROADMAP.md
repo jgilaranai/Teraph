@@ -51,10 +51,18 @@ Cada fase empieza solo con autorización expresa, sobre todo si implica servicio
 - El historial recuerda el personaje. `main` actualizado a 0.2.2.
 - 206 tests unitarios y 56 E2E. Coste: 0 €.
 
+## ✅ 0.2.4 — Sofía V3 y clips emocionales
+
+- V3 activa con 15 clips (8 de estado + 7 emocionales); V2 de respaldo.
+- Capa emocional sin conflictos con parpadeo, mirada, respiración y labios.
+- Panel de emociones en el Avatar Studio.
+- 226 tests unitarios y 65 E2E. Coste: 0 €.
+
 **Pendiente de decidir (con autorización):**
+- LOD de V3 para Medium/Low (77.728 triángulos) y medición en portátil y móvil.
 - Fase 02b: el modelo definitivo de Sofía (artista 3D).
 - Fase 03: IA real con backend propio (requiere presupuesto).
-- Fusionar `dev/0.2.3` en `main`.
+- Fusionar `dev/0.2.4` en `main`.
 
 ## Fase 02b — Personaje definitivo de Sofía (requiere intervención humana)
 

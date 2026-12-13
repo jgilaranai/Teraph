@@ -1,7 +1,7 @@
 import type { AssistantConfig, AssistantId } from '@/core/types'
 import { EMERGENCY_NUMBER } from '@/core/constants'
 import { REQUIRED_MORPH_TARGETS } from '@/features/avatars/rig/blendshapes'
-import { REQUIRED_CLIPS } from '@/features/avatars/engine/animationPlan'
+import { EMOTION_CLIPS, REQUIRED_CLIPS } from '@/features/avatars/engine/animationPlan'
 
 /**
  * Configuración centralizada de los especialistas de TERAPH.
@@ -37,11 +37,12 @@ export const ASSISTANTS: AssistantConfig[] = [
       outfitAccent: '#A99BFF',
       outfitStyle: 'cardigan',
       accessory: 'pendant',
-      // Modelo 3D PROVISIONAL (procedural). Ver AVATAR_ASSET_REPORT.md.
+      // Modelo 3D PROVISIONAL: Sofía V3 (procedural, con clips emocionales). La V2 queda de
+      // respaldo en el registro de avatares. Ver AVATAR_ASSET_REPORT.md.
       model: {
-        url: `${import.meta.env.BASE_URL}models/sofia.glb`,
+        url: `${import.meta.env.BASE_URL}models/Sofia-v3.glb`,
         morphTargets: [...REQUIRED_MORPH_TARGETS],
-        animations: [...REQUIRED_CLIPS],
+        animations: [...REQUIRED_CLIPS, ...EMOTION_CLIPS],
         status: 'placeholder',
       },
     },

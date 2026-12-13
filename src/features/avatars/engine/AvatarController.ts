@@ -3,6 +3,7 @@ import { REQUIRED_MORPH_TARGETS, VISEMES } from '../rig/blendshapes'
 import { AnimationController, inferAnimationRoles } from './AnimationController'
 import { BlinkController } from './BlinkController'
 import { BreathingController } from './BreathingController'
+import { EmotionClipController, emotionOfClip, isReservedChannel, type EmotionLayerFrame } from './EmotionClipController'
 import { ExpressionController } from './ExpressionController'
 import { SaccadeController, combineGaze, gazeFromExpression, gazeToMorphs, MAX_EYE_PITCH, MAX_EYE_YAW } from './GazeController'
 import { VisemeController, type VisemeEvent } from './VisemeController'
@@ -31,11 +32,14 @@ export interface ControllerInfo {
   roles: AnimationRoles
   missingMorphs: string[]
   gazeMode: 'bones' | 'morphs' | 'none'
+  /** Emociones con clip propio en el modelo (Sofía V3: 7). */
+  emotionClips: string[]
 }
 
 export class AvatarController {
   readonly animation: AnimationController
   readonly expression: ExpressionController
+  readonly emotions: EmotionClipController
   readonly visemes = new VisemeController()
   readonly blink = new BlinkController()
   readonly breathing = new BreathingController()
@@ -70,8 +74,11 @@ export class AvatarController {
       } else delete map[k]
     }
 
-    const roles = Object.keys(def.animations).length ? def.animations : inferAnimationRoles(clips.map((c) => c.name))
-    this.animation = new AnimationController(root, clips, roles)
+    // Los clips emocionales NO van al mixer: los muestrea la capa emocional (ver EmotionClipController).
+    const bodyClips = clips.filter((c) => !emotionOfClip(c.name))
+    const roles = Object.keys(def.animations).length ? def.animations : inferAnimationRoles(bodyClips.map((c) => c.name))
+    this.animation = new AnimationController(root, bodyClips, roles)
+    this.emotions = new EmotionClipController(root, clips, { head: map.head, neck: map.neck, chest: map.chest })
 
     const morphNames: string[] = []
     root.traverse((o) => morphNames.push(...Object.keys((o as THREE.Mesh).morphTargetDictionary ?? {})))
@@ -85,6 +92,7 @@ export class AvatarController {
       roles,
       missingMorphs: this.expression.missing(REQUIRED_MORPH_TARGETS),
       gazeMode: eyeBones ? 'bones' : hasLookMorphs ? 'morphs' : 'none',
+      emotionClips: this.emotions.available.map((e) => `emotion_${e}`),
     }
   }
 
@@ -102,6 +110,7 @@ export class AvatarController {
   reset() {
     this.animation.stopAll()
     this.visemes.cancel()
+    this.emotions.reset()
     this.expression.reset()
     for (const [bone, q] of this.rest) bone.quaternion.copy(q)
   }
@@ -113,7 +122,16 @@ export class AvatarController {
     ov: EngineOverrides = {},
     cameraWorld?: THREE.Vector3,
   ): ControllerFrame {
-    if (this.disposed) return { activeClips: [], viseme: null, visemeWeight: 0, jawOpen: 0, expression: 'neutral', weights: {} }
+    if (this.disposed)
+      return {
+        activeClips: [],
+        viseme: null,
+        visemeWeight: 0,
+        jawOpen: 0,
+        expression: 'neutral',
+        weights: {},
+        emotionLayer: null,
+      }
     const speed = ov.speed ?? 1
     this.animation.setSpeed(speed)
     this.animation.setPaused(!!ov.paused)
@@ -135,8 +153,38 @@ export class AvatarController {
     }
     this.animation.update(Math.min(rawDt, 0.1))
 
-    /* 2) Expresión */
+    /* 2) Expresión base del motor (estado + emoción) */
     const target = this.expression.target(input.state, input.emotion, input.emotionIntensity, ov.expressionIntensity ?? 1)
+
+    /* 2b) Capa de clips emocionales (si el modelo los tiene). En error manda el estado. */
+    const speaking = input.state === 'speaking'
+    let emo: EmotionLayerFrame | null = null
+    if (this.emotions.tracks.size) {
+      emo = this.emotions.update(
+        dt,
+        {
+          emotion: input.state === 'error' ? 'neutral' : input.emotion,
+          intensity: input.emotionIntensity * (ov.expressionIntensity ?? 1),
+        },
+        { speaking, enabled: ov.emotionClips ?? true },
+      )
+      if (emo.weight > 0) {
+        // La capa sustituye progresivamente a la expresión base en los canales expresivos;
+        // parpadeo, mirada, visemas (y la mandíbula al hablar) quedan fuera.
+        for (const k of new Set([...Object.keys(target), ...Object.keys(emo.face)])) {
+          if (isReservedChannel(k, speaking)) continue
+          target[k] = Math.min(1, (target[k] ?? 0) * (1 - emo.weight) + (emo.face[k] ?? 0))
+        }
+        // Cabeza, cuello y pecho: desplazamiento aditivo sobre el mixer (sin gestos con movimiento reducido).
+        if (motion.gestures) {
+          for (const role of ['head', 'neck', 'chest'] as const) {
+            const q = emo.bones[role]
+            const bone = this.bones[role]
+            if (q && bone) bone.quaternion.multiply(q)
+          }
+        }
+      }
+    }
 
     /* 3) Visemas y mandíbula */
     if (input.state === 'speaking') this.visemes.feedText(input.speech)
@@ -195,6 +243,7 @@ export class AvatarController {
       jawOpen: Math.round((w.jawOpen ?? 0) * 100) / 100,
       expression: input.emotion,
       weights: w,
+      emotionLayer: emo ? { weight: Math.round(emo.weight * 100) / 100, weights: emo.weights, active: emo.active } : null,
     }
   }
 

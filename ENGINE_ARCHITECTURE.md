@@ -19,6 +19,7 @@ Carpeta `src/features/avatars/engine/`:
 | `AssetManager.ts` | Descarga (mismo origen o `blob:`), parseo con `GLTFLoader` y un `LoadingManager` que bloquea URLs externas. Calcula estadísticas exactas. Caché con contador de referencias y liberación de GPU | three, modelValidation, resources |
 | `AvatarController.ts` | **Núcleo.** Compone los controladores sobre una escena. `update(dt, input, motion, overrides, cámara)`. También `cancelSpeech()`, `playVisemeTimeline()`, `reset()` y `dispose()` | todos los controladores |
 | `AnimationController.ts` | Máquina de estados sobre `AnimationMixer`: base en bucle + clip de estado **aditivo** con fundido de 0,35 s, asentimiento, reproducción manual, pausa y velocidad | three |
+| `EmotionClipController.ts` | Clips emocionales del modelo (`emotion_*`): los **muestrea** sin pasar por el mixer, usa cabeza, cuello y pecho más los canales expresivos, e ignora los reservados (parpadeo, mirada, visemas y mandíbula al hablar). Peso amortiguado por emoción: transiciones, intensidad y vuelta a neutral (0.2.4) | three, damping |
 | `ExpressionController.ts` | Pesos de morph targets: estado + emoción → objetivo → overrides → amortiguación → mapeo al modelo. Ignora los canales que faltan | expression, rig/blendshapes, damping |
 | `VisemeController.ts` | Visemas desde texto, **secuencias temporizadas** (interfaz para la voz futura) o selección manual. Articulación, mandíbula y cancelación inmediata | visemeScheduler |
 | `BlinkController.ts` | Parpadeo procedural (3–6 s, 120 ms) y parpadeo forzado | — |
@@ -53,6 +54,7 @@ Conversación (motor de conversación) ──► AvatarEngine
             AvatarController.update(dt, input, motion, overrides, cámara)
    1. AnimationController   base + clip de estado (aditivo, fundido 0,35 s) + asentimiento
    2. ExpressionController  objetivo de pesos ARKit (emoción discreta)
+   2b. EmotionClipController clips emocionales (si existen): cara = base·(1−peso) + clip; cabeza/pecho aditivos
    3. VisemeController      visema + mandíbula (texto | secuencia | manual)
    4. overrides del Studio  pesos fijados a mano
    5. amortiguación         vidas medias: expresión 0,22 s · boca 0,05 s · cabeza 0,35 s
@@ -91,7 +93,8 @@ Un personaje se describe con datos (`AvatarDefinition`):
 | Modelo que no carga (404 o HTML) | El error queda **en caché** (sin reintentos en bucle). Fallback SVG. Solo se reintenta de forma explícita (`clearFailed`) |
 | Modelo inválido o importación maliciosa | Se rechaza antes del parseo con un motivo legible |
 | Error durante el render | `AvatarErrorBoundary` → SVG |
-| Pérdida del contexto WebGL | Evento `webglcontextlost` → SVG. Los cierres intencionados de R3F se ignoran (`canvas.isConnected`) |
+| Modelo principal que no carga y con `fallback.modelId` | Se prueba el modelo de respaldo (Sofía V3 → V2); si también falla, SVG (0.2.4) |
+| Pérdida del contexto WebGL | Evento `webglcontextlost` → SVG directamente (fallo «fatal»: no se prueba otro modelo). Los cierres intencionados de R3F se ignoran (`canvas.isConnected`) |
 | Cancelar una respuesta | `cancelSpeech()` cierra la boca en el siguiente fotograma, sin amortiguar |
 | Estado de error | Clip `concern_settle`; `reset()` vuelve a pose y cara neutras |
 | Salir de la sala o cambiar de modelo | `AvatarController.dispose()` + `AssetManager.release()` → `disposeObject3D` tras 1,5 s sin uso (margen para StrictMode y cambios de calidad) |

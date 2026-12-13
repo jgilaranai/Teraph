@@ -1,4 +1,6 @@
-# AVATAR_ASSET_REPORT — Activo 3D de Sofía (TERAPH 0.2.2)
+# AVATAR_ASSET_REPORT — Activo 3D de Sofía (TERAPH 0.2.4)
+
+> **0.2.4:** el modelo activo es **Sofía V3** (`public/models/Sofia-v3.glb`): 2,98 MB, 77.728 triángulos, 41 morphs, 9 huesos y **15 clips** (8 de estado + 7 emocionales). También es **provisional**, según sus propios metadatos. Supera el presupuesto High de 40.000 triángulos de la especificación. Detalle en [SOFIA_V3_REVIEW.md](SOFIA_V3_REVIEW.md). **Este informe describe la V2** (`sofia.glb`), que sigue como respaldo.
 
 > **Estado: MODELO PROVISIONAL (placeholder).** No es el diseño artístico definitivo de Sofía.
 > Sirve para validar el motor 3D de extremo a extremo. Se marca como provisional en el archivo (`userData.teraph.status = "placeholder"`), en la configuración (`avatar.model.status`) y en la interfaz («Prototipo 3D · modelo provisional»).

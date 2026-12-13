@@ -2,7 +2,7 @@ import { Suspense, use, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
-import type { AnimationQuality } from '@/core/types'
+import type { AnimationQuality, AvatarEmotion } from '@/core/types'
 import type { AvatarRendererProps } from '../types'
 import { textToVisemes } from '../rig/blendshapes'
 import { AvatarErrorBoundary } from './AvatarErrorBoundary'
@@ -29,7 +29,8 @@ export interface AvatarRenderer3DProps extends AvatarRendererProps {
   speech?: string
   reducedMotion: boolean
   /** El 3D no puede mostrarse: el AvatarEngine vuelve al SVG. */
-  onFallback: (reason: string) => void
+  /** `kind: 'fatal'` = sin WebGL o contexto perdido: no tiene sentido probar otro modelo. */
+  onFallback: (reason: string, kind?: 'load' | 'fatal') => void
   /** Modelo cargado y dibujándose (el SVG puede retirarse). */
   onReady?: () => void
   /** Lee los controles del Avatar Studio. */
@@ -60,7 +61,7 @@ export default function AvatarRenderer(props: AvatarRenderer3DProps) {
   }, [requested, def])
 
   useEffect(() => {
-    if (!webgl) onFallback('WebGL no disponible en este navegador')
+    if (!webgl) onFallback('WebGL no disponible en este navegador', 'fatal')
     else if (!def) onFallback('Este personaje no tiene modelo 3D registrado')
   }, [webgl, def, onFallback])
 
@@ -100,7 +101,8 @@ export default function AvatarRenderer(props: AvatarRenderer3DProps) {
 
   return (
     <div className="h-full w-full" role="img" aria-label={`Avatar 3D de ${assistant.name}, asistente de IA (prototipo)`}>
-      <AvatarErrorBoundary onError={onFallback}>
+      {/* key: al cambiar de modelo (p. ej. V3 → V2 de respaldo) la red de seguridad se reinicia. */}
+      <AvatarErrorBoundary key={`${def.id}:${modelKey}`} onError={onFallback}>
         <Canvas
           key={`${modelKey}:${profile.antialias}:${shadowMode}`}
           dpr={dpr}
@@ -116,7 +118,7 @@ export default function AvatarRenderer(props: AvatarRenderer3DProps) {
               e.preventDefault()
               // R3F destruye a propósito el contexto de un lienzo que se desmonta (cambio de
               // calidad, salida de la sala). Solo es un fallo real si el lienzo sigue en la página.
-              if (canvas.isConnected) onFallback('Se perdió el contexto WebGL')
+              if (canvas.isConnected) onFallback('Se perdió el contexto WebGL', 'fatal')
             })
             loseContextIfPending() // orden del Studio llegada antes de crear el lienzo
           }}
@@ -291,6 +293,7 @@ function AvatarModel(props: ModelProps) {
         missingMorphs: c.info.missingMorphs,
         boneMap: { ...c.info.bones } as Record<string, string>,
         gazeMode: c.info.gazeMode,
+        emotionClips: c.info.emotionClips,
         estimatedGpuMb: gpuMb,
       })
     return () => {
@@ -330,7 +333,7 @@ function AvatarModel(props: ModelProps) {
 
   const camCtl = useMemo(() => new CameraController(), [])
   const perf = useMemo(() => new PerformanceController(), [])
-  const nonces = useRef({ blink: 0, play: 0, stop: 0, timeline: 0 })
+  const nonces = useRef({ blink: 0, play: 0, stop: 0, timeline: 0, emotionOnce: 0, emotionStop: 0 })
   const telemetryTimer = useRef(0)
 
   useFrame((_, rawDt) => {
@@ -359,6 +362,14 @@ function AvatarModel(props: ModelProps) {
         n.timeline = s.timelineNonce
         c.playVisemeTimeline(timelineFromVisemes(textToVisemes('Hola, soy Sofía. ¿Cómo estás hoy?')))
       }
+      if (s.emotionOnce && s.emotionOnce.nonce !== n.emotionOnce) {
+        n.emotionOnce = s.emotionOnce.nonce
+        c.emotions.playOnce(s.emotionOnce.emotion as AvatarEmotion, s.emotionOnce.intensity)
+      }
+      if (s.emotionStopNonce !== n.emotionStop) {
+        n.emotionStop = s.emotionStopNonce
+        c.emotions.stopOnce()
+      }
     }
 
     const frame = c.update(
@@ -381,6 +392,7 @@ function AvatarModel(props: ModelProps) {
             manualViseme: s.manualViseme,
             articulation: s.articulation,
             blink: s.autoBlink,
+            emotionClips: s.emotionClipsEnabled,
             breathing: s.breathing && motion.breathing,
           }
         : {},
@@ -425,6 +437,7 @@ function AvatarModel(props: ModelProps) {
           dpr: p.dpr,
           ...perf.metrics(gl.info),
           weights,
+          emotionLayer: frame.emotionLayer,
           motion: motion.breathing ? 'completo' : 'reducido (solo parpadeo y labios)',
         })
       }

@@ -12,6 +12,15 @@ export function AvatarDebugOverlay({ className = '' }: { className?: string }) {
     ...(t.fallbackReason ? ([['Motivo del SVG', t.fallbackReason]] as [string, string][]) : []),
     ['Estado', t.state ?? '—'],
     ['Emoción', t.emotion ? `${t.emotion} · ${t.emotionIntensity ?? 0}` : '—'],
+    [
+      'Capa emocional',
+      t.emotionLayer?.active
+        ? `${t.emotionLayer.active.clip} · ${t.emotionLayer.weight}`
+        : t.emotionClips?.length
+          ? 'neutral'
+          : 'sin clips',
+    ],
+    ...(t.modelFallback ? ([['Respaldo de modelo', t.modelFallback]] as [string, string][]) : []),
     ['Visema', t.viseme ? `${t.viseme} · ${t.visemeWeight ?? 0}` : '—'],
     ['Boca (mouthOpen / jawOpen)', `${t.mouthOpen ?? 0} / ${t.jawOpen ?? 0}`],
     ['Animaciones', t.activeClips?.length ? t.activeClips.join(', ') : '—'],

@@ -9,6 +9,17 @@ export const NOD_CLIP = 'nod_small'
 export const TALK_CLIPS = ['talk_gesture_a', 'talk_gesture_b', 'talk_gesture_c'] as const
 export const REQUIRED_CLIPS = [BASE_CLIP, 'listen_lean', 'think_look', ...TALK_CLIPS, NOD_CLIP, 'concern_settle'] as const
 
+/** Clips emocionales de Sofía V3 (los muestrea EmotionClipController; no van al mixer). */
+export const EMOTION_CLIPS = [
+  'emotion_warmth',
+  'emotion_empathy',
+  'emotion_concern',
+  'emotion_curiosity',
+  'emotion_calm',
+  'emotion_attentive',
+  'emotion_serious',
+] as const
+
 export const CROSSFADE_SECONDS = 0.35
 
 /** Clip de superposición por estado (null = solo la base). */

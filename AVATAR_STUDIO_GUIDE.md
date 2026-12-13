@@ -41,6 +41,8 @@ También está en el menú lateral, como «Avatar Studio · dev» (en amarillo).
 | Inspeccionar morph targets | Panel izquierdo → Morph targets | Barra con el peso **en vivo** de cada uno; aviso si faltan canales estándar |
 | Reproducir y pausar animaciones; cambiar la velocidad | Panel inferior → Animación | Una vez, en bucle o detener; pausa global; velocidad 0–2× |
 | Estados conversacionales | Propiedades → Estado | En espera, Escuchando, Pensando, Hablando, Error + «Asentir» |
+| **Clips emocionales (V3)** | Propiedades → Emociones (clips V3) | Emoción, intensidad 0–100 %, «Reproducir clip completo», «Detener», transición A→B, capa sí/no y pesos en vivo |
+| Comparar V2 y V3 | Barra superior → «Ver V2 (anterior)» / «Ver V3» | Alterna en el mismo visor (un solo lienzo 3D) |
 | Expresiones | Propiedades → Expresión | Neutral, Alegría/calidez, Empatía, Preocupación, Reflexión, Calma, Atención, Seriedad |
 | Ajustar intensidad | Propiedades → Expresión | Intensidad emocional (0–1) e intensidad global de la expresión (0–1) |
 | Control por zonas | «Control por zonas» | Cejas, párpados, mejillas, sonrisa y mandíbula, canal a canal; «×» suelta el canal |

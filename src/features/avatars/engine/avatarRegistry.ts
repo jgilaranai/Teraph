@@ -1,5 +1,6 @@
 import type { AnimationQuality } from '@/core/types'
 import type { AvatarDefinition, BoneMap } from './types'
+import { EMOTION_CLIPS } from './animationPlan'
 
 /**
  * Registro centralizado de avatares 3D.
@@ -9,10 +10,15 @@ import type { AvatarDefinition, BoneMap } from './types'
 
 const BASE = typeof import.meta.env !== 'undefined' ? (import.meta.env.BASE_URL ?? '/') : '/'
 
+/**
+ * Sofía V3 (activa): prototipo procedural con 7 clips emocionales. Sigue siendo PROVISIONAL
+ * (así lo declara el propio archivo). Supera el presupuesto de 40.000 triángulos de la
+ * especificación (77.728): ver AVATAR_ASSET_REPORT.md.
+ */
 export const SOFIA_DEFINITION: AvatarDefinition = {
   id: 'sofia',
-  label: 'Sofía (prototipo procedural)',
-  model: { url: `${BASE}models/sofia.glb`, format: 'glb', sizeBytes: 920_472 },
+  label: 'Sofía V3 (prototipo emocional)',
+  model: { url: `${BASE}models/Sofia-v3.glb`, format: 'glb', sizeBytes: 3_128_480 },
   status: 'placeholder',
   transform: { scale: 1, position: [0, 0, 0], rotationY: 0 },
   animations: {
@@ -35,15 +41,32 @@ export const SOFIA_DEFINITION: AvatarDefinition = {
   // El modelo usa ya los nombres canónicos: mapeos vacíos.
   expressionMap: {},
   visemeMap: {},
+  emotionClips: Object.fromEntries(EMOTION_CLIPS.map((c) => [c.replace('emotion_', ''), c])),
   camera: { preset: 'medium' },
   lighting: 'calm',
   environment: 'consultation',
   quality: { default: 'high', max: 'high' },
+  // Si V3 no carga, se usa la versión anterior; si tampoco, el avatar SVG.
+  fallback: { renderer: 'svg', modelId: 'sofia-v2' },
+  license:
+    'Original de TERAPH, procedural (metadatos del archivo: «generado por scripts/avatar/sofia-v3.mjs»; ese script no está en el repositorio). Sin recursos de terceros.',
+}
+
+/** Sofía V2 (anterior): se conserva como respaldo y para comparar en el Avatar Studio. */
+export const SOFIA_V2_DEFINITION: AvatarDefinition = {
+  ...SOFIA_DEFINITION,
+  id: 'sofia-v2',
+  label: 'Sofía V2 (anterior · respaldo)',
+  model: { url: `${BASE}models/sofia.glb`, format: 'glb', sizeBytes: 920_472 },
+  emotionClips: undefined,
   fallback: { renderer: 'svg' },
   license: 'Original de TERAPH, generado por código (scripts/avatar/build-sofia-placeholder.mjs). Sin recursos de terceros.',
 }
 
-const registry = new Map<string, AvatarDefinition>([[SOFIA_DEFINITION.id, SOFIA_DEFINITION]])
+const registry = new Map<string, AvatarDefinition>([
+  [SOFIA_DEFINITION.id, SOFIA_DEFINITION],
+  [SOFIA_V2_DEFINITION.id, SOFIA_V2_DEFINITION],
+])
 
 export function registerAvatar(def: AvatarDefinition) {
   const problems = validateDefinition(def)
@@ -52,7 +75,7 @@ export function registerAvatar(def: AvatarDefinition) {
 }
 
 export function unregisterAvatar(id: string) {
-  if (id !== SOFIA_DEFINITION.id) registry.delete(id)
+  if (id !== SOFIA_DEFINITION.id && id !== SOFIA_V2_DEFINITION.id) registry.delete(id)
 }
 
 export const getAvatarDefinition = (id: string) => registry.get(id)

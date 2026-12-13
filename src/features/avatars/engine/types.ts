@@ -59,12 +59,17 @@ export interface AvatarDefinition {
   expressionMap: Record<string, string>
   /** Visema canónico (Oculus) → nombre en el modelo. */
   visemeMap: Record<string, string>
+  /** Clips emocionales por emoción (opcional; Sofía V3). */
+  emotionClips?: Partial<Record<AvatarEmotion, string>>
   camera: { preset: CameraPresetId; fov?: number }
   lighting: LightingPresetId
   environment: EnvironmentId
   quality: { default: AnimationQuality; max: AnimationQuality }
-  /** Recursos alternativos si el 3D no es posible. */
-  fallback: { renderer: 'svg' }
+  /**
+   * Recursos alternativos: si el modelo no carga, se prueba `modelId` (otro avatar del registro,
+   * p. ej. la versión anterior) y, si tampoco, el SVG.
+   */
+  fallback: { renderer: 'svg'; modelId?: string }
   /** Procedencia y licencia (obligatorio documentarlas). */
   license: string
 }
@@ -107,6 +112,8 @@ export interface EngineOverrides {
   articulation?: number
   blink?: boolean
   breathing?: boolean
+  /** Capa de clips emocionales (sí por defecto). */
+  emotionClips?: boolean
 }
 
 /** Telemetría de un fotograma del controlador (para métricas y depuración). */
@@ -118,4 +125,10 @@ export interface ControllerFrame {
   expression: string
   /** Pesos actuales (canónicos) de los morph targets aplicados. */
   weights: Record<string, number>
+  /** Capa de clips emocionales (null si el modelo no tiene clips emocionales). */
+  emotionLayer: {
+    weight: number
+    weights: Partial<Record<AvatarEmotion, number>>
+    active: { clip: string; mode: 'sustain' | 'once' } | null
+  } | null
 }
